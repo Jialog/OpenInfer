@@ -1,5 +1,6 @@
 import {type FormEvent, useState} from 'react';
 import type {ApiErrorBody} from '@/api/types';
+import {Brand} from './LandingPage';
 import {Alert, AlertDescription} from '@/components/ui/alert';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -36,7 +37,7 @@ export function AuthPage({submitting, initialEmail, error, registrationClosed, o
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-[26rem] flex-col justify-center gap-6 px-4 py-12">
-      <p className="text-center text-[15px] font-semibold tracking-tight">OpenInfer</p>
+      <div className="text-center"><Brand/></div>
       <section className="flex flex-col gap-5 rounded-xl border bg-card p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-xl font-semibold tracking-tight">{registering ? 'Create your OpenInfer account' : 'Sign in to OpenInfer'}</h1>

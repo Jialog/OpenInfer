@@ -147,7 +147,7 @@ function EnrollmentDetails({enrollment, onStartOver}: {enrollment: Enrollment; o
       <div data-testid="enroll-simulator" className="flex flex-col gap-1.5">
         <Note>In the terminal where the simulator runs (<Mono>{SIMULATOR_COMMAND}</Mono>), type this line with the name of a simulated device in place of <Mono>{'<device>'}</Mono>:</Note>
         <Command>{`enroll <device> ${enrollment.token}`}</Command>
-        <Note>The simulator lists the names of its devices when it starts, <Mono>mac</Mono> and <Mono>gpu</Mono> unless you changed them. The token is typed into the simulator, not given on a command line, so it does not show in the process list.</Note>
+        <Note>The simulator lists the names of its devices when it starts, <Mono>mac</Mono>, <Mono>gpu</Mono> and <Mono>workstation</Mono> unless you changed them. The token is typed into the simulator, not given on a command line, so it does not show in the process list.</Note>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <span className="flex items-center gap-2.5">

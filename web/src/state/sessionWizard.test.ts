@@ -80,13 +80,13 @@ describe('choosing devices', () => {
 // The catalogue and the devices the simulator ships (../simulator, read from web/): what the website makes of them.
 describe('the simulated catalogue and devices', () => {
   const read = (file: string) => JSON.parse(readFileSync(resolve(process.cwd(), '../simulator', file), 'utf8'));
-  const catalog: Catalog = {...read('catalog.json').catalog, service_version_id: 'demo-serve-4bit', placement: {}};
+  const catalog: Catalog = {...read('catalog.json').catalog, service_version_id: 'qwen3.8-27b-mlx-4bit', placement: {}};
   const inventory = (name: string): Inventory => ({...read('devices.json').find((d: {name: string}) => d.name === name).inventory, sequence: 1});
 
   it('offers the serving version to the simulated Mac only, and both helper versions with it', () => {
-    expect(serviceVersionOptions(catalog, inventory('mac'), true)).toEqual(['demo-serve-4bit']);
+    expect(serviceVersionOptions(catalog, inventory('mac'), true)).toEqual(['qwen3.8-27b-mlx-4bit']);
     expect(serviceVersionOptions(catalog, inventory('gpu'), false)).toEqual([]);
-    expect(helperVersionOptions(catalog, null, null).map((o) => o.id)).toEqual(['demo-help-8bit', 'demo-help-4bit']);
+    expect(helperVersionOptions(catalog, null, null).map((o) => o.id)).toEqual(['qwen3.8-27b-q8_0', 'qwen3.8-27b-q4_k_m']);
   });
 
   it('shows each simulated device with the role it can take', () => {

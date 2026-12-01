@@ -21,7 +21,7 @@
       "prepared_versions": [],
       "local_model_folders": false
     },
-    "download_bytes_per_second": 600000000,
+    "download_bytes_per_second": 1500000000,
     "load_seconds": 5,
     "link": {"round_trip_ms": 0.6, "megabits_per_second": 940},
     "tokens_per_second_alone": 20,
@@ -50,10 +50,39 @@
       "prepared_versions": [],
       "local_model_folders": false
     },
-    "download_bytes_per_second": 900000000,
+    "download_bytes_per_second": 1800000000,
     "load_seconds": 4,
     "link": {"round_trip_ms": 0.6, "megabits_per_second": 940},
     "tokens_per_second_with_helper": 45,
     "helper_token_share": 0.55
+  },
+  {
+    "name": "workstation",
+    "title": "Workstation (simulated)",
+    "role": "helper",
+    "inventory": {
+      "agent_version": "simulator",
+      "openinfer_revision": "simulated",
+      "os": "linux",
+      "arch": "x86_64",
+      "machine_model": "Workstation (simulated)",
+      "cpu_model": "AMD Ryzen Threadripper 7970X",
+      "memory_total_bytes": "137438953472",
+      "memory_available_bytes": "128849018880",
+      "disk_available_bytes": "1600000000000",
+      "control_plane_reserved_bytes": null,
+      "gpus": [{"id": "0", "model": "NVIDIA RTX 6000 Ada", "vendor": "NVIDIA", "total_bytes": "51527024640",
+                "available_bytes": "50902073344", "compute_tflops": null, "bandwidth_gbps": null, "driver": "simulated"}],
+      "addresses": [{"address": "192.0.2.30", "interface": "eth0"}],
+      "python_executables": [{"path": "/simulated/python3", "version": "3.12", "purpose": "helper"}],
+      "engines": [{"name": "llama.cpp", "version": "simulated", "available": true, "build": null, "error": null}],
+      "prepared_versions": [],
+      "local_model_folders": false
+    },
+    "download_bytes_per_second": 2000000000,
+    "load_seconds": 5,
+    "link": {"round_trip_ms": 0.4, "megabits_per_second": 2350},
+    "tokens_per_second_with_helper": 52,
+    "helper_token_share": 0.6
   }
 ]

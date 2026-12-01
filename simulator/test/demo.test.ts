@@ -109,10 +109,10 @@ after(async () => {
 
 test('the simulated catalogue is one the server accepts, and the described devices can run it', async () => {
   const { catalog, requirements } = await deployment();
-  assert.deepEqual(catalog.versions.map((v: Json) => [v.id, v.role]), [['demo-serve-4bit', 'service'], ['demo-help-8bit', 'helper'], ['demo-help-4bit', 'helper']]);
+  assert.deepEqual(catalog.versions.map((v: Json) => [v.id, v.role]), [['qwen3.8-27b-mlx-4bit', 'service'], ['qwen3.8-27b-q8_0', 'helper'], ['qwen3.8-27b-q4_k_m', 'helper']]);
   assert.ok(catalog.versions.every((v: Json) => v.validation.complete && /simulated/i.test(v.label) && requirements[v.id]));
   const specs = await readDevices(here('../devices.json'));
-  assert.deepEqual(specs.map((s) => [s.name, s.role]), [['mac', 'service'], ['gpu', 'helper']]);
+  assert.deepEqual(specs.map((s) => [s.name, s.role]), [['mac', 'service'], ['gpu', 'helper'], ['workstation', 'helper']]);
   for (const spec of specs) assert.match(spec.title + spec.inventory.machine_model + spec.inventory.agent_version, /simulat/i, 'a simulated device says so wherever it is shown');
 });
 
@@ -145,11 +145,11 @@ test('enrol, test the connection, start a session, stream a request with a helpe
   assert.ok(reachable.rtt_median_ms > 0 && reachable.transfer_ms > 0);
 
   // New session: the checks pass, and Placement chooses the most precise helper version that fits the simulated card
-  const asked = { service_device_id: ids.mac, service_version_id: 'demo-serve-4bit',
+  const asked = { service_device_id: ids.mac, service_version_id: 'qwen3.8-27b-mlx-4bit',
     helpers: [{ device_id: ids.gpu, version_id: null, draft_model: 'enabled', acknowledge_no_draft_model: false, connection_test_id: started.id }] };
   const preflight = await ok(200, '/api/v1/sessions/preflight', 'POST', asked);
   assert.equal(preflight.allowed, true, JSON.stringify(preflight.checks.filter((c: Json) => !c.passed)));
-  assert.equal(preflight.plan.helpers[0].version_id, 'demo-help-8bit');
+  assert.equal(preflight.plan.helpers[0].version_id, 'qwen3.8-27b-q4_k_m');   // Q8_0 needs more than the A5000's 24 GiB
 
   // the session starts: a download with progress, files verified, load, connection, warm-up, ready
   const { session } = await ok(201, '/api/v1/sessions', 'POST', preflight.plan, { 'idempotency-key': randomUUID() });
@@ -163,8 +163,8 @@ test('enrol, test the connection, start a session, stream a request with a helpe
     assert.ok(phases[ids[name]].has('download') && phases[ids[name]].has('load'), `${name} phases seen: ${[...phases[ids[name]]]}`);
     assert.ok(BigInt(downloads[ids[name]].completed_bytes) > 0n);
   }
-  assert.equal(downloads[ids.mac].total_bytes, '6412000000');          // the serving version's files
-  assert.equal(downloads[ids.gpu].total_bytes, '10500000000');         // the helper version's files and its draft model's
+  assert.equal(downloads[ids.mac].total_bytes, '15220000000');          // the serving version's files
+  assert.equal(downloads[ids.gpu].total_bytes, '17350000000');         // the helper version's files and its draft model's
   assert.equal(ready.instances.length, 2);
   assert.ok(ready.instances.every((i: Json) => ['connectable', 'ready'].includes(i.state)));
   assert.ok(ready.instances.find((i: Json) => i.device_id === ids.gpu).push_connection_id, 'the serving device reported the helper connected');
@@ -230,7 +230,7 @@ test('--seed makes a demo account, enrols every described device into it, and sh
     const login = await call('/api/v1/auth/login', 'POST', { email: 'demo@example.test', password }, { origin });
     assert.equal(login.status, 200, JSON.stringify(login.body));
     const snapshot = await call('/api/v1/snapshot', 'GET', undefined, { cookie: login.headers['set-cookie'][0].split(';', 1)[0] });
-    assert.deepEqual(snapshot.body.devices.map((d: Json) => [d.name, d.state]).sort(), [['GPU helper (simulated)', 'idle'], ['Mac (simulated)', 'idle']]);
+    assert.deepEqual(snapshot.body.devices.map((d: Json) => [d.name, d.state]).sort(), [['GPU helper (simulated)', 'idle'], ['Mac (simulated)', 'idle'], ['Workstation (simulated)', 'idle']]);
     // seeding again has nothing to do; a simulator that lost its devices cannot take the account over
     assert.equal(await seeded.seed('demo@example.test'), '');
     const other = new Fleet(await fastDevices(), options);
@@ -259,17 +259,17 @@ test('the simulator looks for the server where the demo serves: the port of PORT
 });
 
 test('the terminal says what it does not understand, and lists the devices', async () => {
-  assert.match(await fleet.command('leave printer'), /No simulated device is called printer; there are mac, gpu/);
+  assert.match(await fleet.command('leave printer'), /No simulated device is called printer; there are mac, gpu, workstation/);
   assert.match(await fleet.command('enroll mac'), /^Usage: enroll <device> <token>/);
   assert.match(await fleet.command('dance'), /^Unknown command "dance"/);
   assert.match(await fleet.command('help'), /enroll <device> <token>.*\n.*leave <device>.*\n.*join <device>.*\n.*fail <device>/);
-  assert.match(await fleet.command('list'), /^mac +serving device +enrolled, connected +no instance\ngpu +helper +enrolled, connected +no instance$/);
+  assert.match(await fleet.command('list'), /^mac +serving device +enrolled, connected +no instance\ngpu +helper +enrolled, connected +no instance\nworkstation +helper +not enrolled +no instance$/);
 });
 
 test('the serving device drops off mid-request and returns: the output it kept is replayed and the request completes', { timeout: 120_000 }, async () => {
   const devices = (await ok(200, '/api/v1/snapshot')).devices as Json[];
   const mac = devices.find((d) => d.name === 'my mac')!;
-  const preflight = await ok(200, '/api/v1/sessions/preflight', 'POST', { service_device_id: mac.id, service_version_id: 'demo-serve-4bit', helpers: [] });
+  const preflight = await ok(200, '/api/v1/sessions/preflight', 'POST', { service_device_id: mac.id, service_version_id: 'qwen3.8-27b-mlx-4bit', helpers: [] });
   assert.equal(preflight.allowed, true, JSON.stringify(preflight.checks.filter((c: Json) => !c.passed)));
   const { session } = await ok(201, '/api/v1/sessions', 'POST', preflight.plan, { 'idempotency-key': randomUUID() });
   await until(`/api/v1/sessions/${session.id}`, (s) => s.state === 'ready', 'session of the Mac alone');

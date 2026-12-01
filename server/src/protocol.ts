@@ -61,7 +61,11 @@ export function buildDifferences(want:Row,proof:Row|null|undefined):string[]{
  if(!proof)return ['build'];
  return [...['source_revision','bridge_revision'].filter(k=>proof[k]!==want[k]),...Object.keys(want.options).filter(k=>!Object.hasOwn(proof.options??{},k)||proof.options[k]!==want.options[k]).map(k=>`options.${k}`)];
 }
-export const inventorySchema=z.object({agent_version:text,openinfer_revision:text,os:text,arch:text,machine_model:text,cpu_model:text,
+const pipelineInventory=z.discriminatedUnion('role',[
+ z.object({role:z.literal('service'),peer:z.ipv4(),port:z.number().int().min(1).max(65535)}).strict(),
+ z.object({role:z.literal('worker'),addresses:z.array(z.ipv4()).min(1).max(32),port:z.number().int().min(1).max(65535)}).strict(),
+]);
+export const inventorySchema=z.object({pipeline:pipelineInventory.optional(),agent_version:text,openinfer_revision:text,os:text,arch:text,machine_model:text,cpu_model:text,
  memory_total_bytes:u64,memory_available_bytes:u64,disk_available_bytes:u64,control_plane_reserved_bytes:u64.nullable(),
  gpus:z.array(z.object({id:text,model:text,vendor:text,total_bytes:u64,available_bytes:u64,compute_tflops:number.nullable(),bandwidth_gbps:number.nullable(),driver:text.nullable()}).strict()).max(64),
  addresses:z.array(z.object({address:z.ipv4().or(z.ipv6()),interface:text}).strict()).max(32),

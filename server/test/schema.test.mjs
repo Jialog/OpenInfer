@@ -91,9 +91,13 @@ after(async () => {
   if (dataDir) await rm(dataDir,{recursive:true,force:true});
 });
 
-test('migrations create all fifteen relational tables atomically', async () => {
-  const {rows} = await db.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'");
-  assert.equal(rows[0].n,15);
+test('migrations create the control plane and pipeline workspace tables', async () => {
+  const {rows} = await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name");
+  assert.deepEqual(rows.map(row => row.table_name), [
+    'api_keys','commands','connection_tests','devices','enrollment_tokens','files','groups','instances',
+    'login_sessions','memberships','output_chunks','pipeline_requests','pp_conversations','pp_deployments','pp_devices_legacy','pp_links','pp_sessions',
+    'requests','session_devices','sessions','users',
+  ]);
 });
 // An uploaded file belongs to a user of its group, is a prompt-sized text file, and a request may point only at a file of
 // its own group.

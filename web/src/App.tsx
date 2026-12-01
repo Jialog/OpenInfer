@@ -3,10 +3,14 @@ import {ApiClient} from '@/api/client';
 import {ApiError} from '@/api/errors';
 import type {Identity} from '@/api/types';
 import {AuthPage} from '@/pages/AuthPage';
+import {LandingPage} from '@/pages/LandingPage';
+import {PipelinePage} from '@/pages/PipelinePage';
+import {useRoute} from '@/lib/route';
 import {Workspace} from '@/pages/Workspace';
 import {identityReducer, initialIdentity} from '@/state/identity';
 
 export function App() {
+  useRoute();
   const [identity, dispatch] = useReducer(identityReducer, initialIdentity);
   const csrf = useRef<string | null>(null);
   csrf.current = identity.status === 'signed_in' ? identity.identity.csrf_token : null;
@@ -46,6 +50,20 @@ export function App() {
     [client],
   );
 
+  const pp = import.meta.env.VITE_OPENINFER_PP === '1';
+  const path=window.location.pathname;
+  const appPath=path==='/app'||path.startsWith('/app/');
+  useEffect(()=>{
+    if(!pp)return;
+    if(path==='/' && window.location.hash==='#/pipeline')window.location.replace('/app');
+    if(appPath && identity.status==='signed_out')window.location.replace('/login?next='+encodeURIComponent(path));
+    if(path==='/login' && identity.status==='signed_in'){
+      const next=new URLSearchParams(window.location.search).get('next')??'';
+      window.location.replace(/^\/app(?:\/[a-z0-9/-]*)?$/.test(next)?next:'/app');
+    }
+  },[pp,path,appPath,identity.status]);
+  if (pp && path==='/' && ['', '#', '#/'].includes(window.location.hash)) return <LandingPage/>;
+  if (pp && identity.status === 'signed_in' && appPath) return <PipelinePage email={identity.identity.email} csrf={identity.identity.csrf_token} client={client} onLogout={async()=>{await client.post('/auth/logout',{});dispatch({type:'signed_out'});window.location.assign('/');}}/>;
   if (identity.status === 'signed_in') {
     return (
       <Workspace
@@ -60,12 +78,12 @@ export function App() {
     return <p className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">Loading…</p>;
   }
   return (
-    <AuthPage
+    <div className={pp?'oi-auth':''}><AuthPage
       submitting={identity.status === 'submitting'}
       initialEmail={identity.email}
       error={identity.status === 'signed_out' ? identity.error : null}
       registrationClosed={registration === 'closed'}
       onSubmit={authenticate}
-    />
+    /></div>
   );
 }

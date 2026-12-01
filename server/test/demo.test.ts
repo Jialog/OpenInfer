@@ -83,7 +83,7 @@ test('the demo starts from nothing, serves the website and the simulated catalog
   const registered = await call('/api/v1/auth/register', 'POST', account, { origin });
   assert.equal(registered.status, 201, registered.text);
   const catalog = await call('/api/v1/catalog', 'GET', undefined, { cookie: registered.headers['set-cookie'][0].split(';', 1)[0] });
-  assert.deepEqual(JSON.parse(catalog.text).versions.map((v: { id: string }) => v.id), ['demo-serve-4bit', 'demo-help-8bit', 'demo-help-4bit']);
+  assert.deepEqual(JSON.parse(catalog.text).versions.map((v: { id: string }) => v.id), ['qwen3.8-27b-mlx-4bit', 'qwen3.8-27b-q8_0', 'qwen3.8-27b-q4_k_m']);
   // Ctrl-C stops the server and its database
   first.child.kill('SIGINT');
   assert.equal(await first.exited, 130, first.output());   // 128 + SIGINT, once the database has stopped

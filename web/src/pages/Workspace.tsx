@@ -130,6 +130,7 @@ export function Workspace({identity, client, onSignedOut}: Props) {
           <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4 sm:gap-5 sm:px-6">
             <span className="text-[15px] font-semibold tracking-tight">OpenInfer</span>
             <nav className="flex items-center gap-1">
+              {import.meta.env.VITE_OPENINFER_PP === '1' && navLink('#/pipeline', 'Pipeline', route.page === 'pipeline')}
               {navLink('#/devices', 'Devices', route.page === 'devices')}
               {navLink('#/sessions', 'Sessions', sessionsActive)}
               {navLink('#/api-keys', 'API keys', route.page === 'api_keys')}

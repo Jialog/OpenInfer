@@ -119,10 +119,10 @@ Errors: `409 device_busy` (a device is reserved, offline or the same device twic
 `GET /api/v1/catalog` → `200` the models and versions sessions can run:
 
 ```json
-{"models": {"simulated-lm": {"context_length": 8192, "think_end_id": 2, "sampling": {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0, "presence_penalty": 0}}},
- "service_version_id": "demo-serve-4bit",
- "versions": [{"id": "demo-serve-4bit", "role": "service", "label": "…", "model": "simulated-lm", "engine": "mlx", "platform": {"os": "darwin", "arch": "arm64", "gpu_vendor": null}, "…": "…"}],
- "placement": {"demo-serve-4bit": [{"version_id": "demo-help-8bit", "memory_bytes": "21474836480", "disk_bytes": "12000000000"}, {"version_id": "demo-help-4bit", "…": "…"}]}}
+{"models": {"qwen3.8-27b": {"context_length": 32768, "think_end_id": 2, "sampling": {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0, "presence_penalty": 0}}},
+ "service_version_id": "qwen3.8-27b-mlx-4bit",
+ "versions": [{"id": "qwen3.8-27b-mlx-4bit", "role": "service", "label": "…", "model": "qwen3.8-27b", "engine": "mlx", "platform": {"os": "darwin", "arch": "arm64", "gpu_vendor": null}, "…": "…"}],
+ "placement": {"qwen3.8-27b-mlx-4bit": [{"version_id": "qwen3.8-27b-q8_0", "memory_bytes": "34359738368", "disk_bytes": "32000000000"}, {"version_id": "qwen3.8-27b-q4_k_m", "…": "…"}]}}
 ```
 
 A version has the role `service` (the device that serves the model) or `helper`. `placement` lists, for each service version, the helper versions the server chooses from, the most precise first, with the free memory and disk each needs. The catalog is a file the server reads at start (`OPENINFER_CATALOG_FILE`); here it is `simulator/catalog.json`.
@@ -143,7 +143,7 @@ A session is one model running on a serving device, with or without a helper dev
 A plan:
 
 ```json
-{"service_device_id": "71194769-…", "service_version_id": "demo-serve-4bit",
+{"service_device_id": "71194769-…", "service_version_id": "qwen3.8-27b-mlx-4bit",
  "helpers": [{"device_id": "c4c7ba29-…", "version_id": null, "draft_model": "enabled",
               "acknowledge_no_draft_model": false, "connection_test_id": "5897b391-…"}]}
 ```
@@ -162,7 +162,7 @@ A check is named by the error code it would fail with. Create the session with t
 A session:
 
 ```json
-{"id": "fb83848b-…", "state": "ready", "phase": "serve", "model": "simulated-lm", "submissions_blocked": false,
+{"id": "fb83848b-…", "state": "ready", "phase": "serve", "model": "qwen3.8-27b", "submissions_blocked": false,
  "active_request_ids": [], "error": null, "stop_cause": null, "created_at": "…", "ended_at": null,
  "plan": {"…": "…"}, "effective_config": {"…": "…"},
  "instances": [{"instance_id": "2141dd16-…", "device_id": "…", "generation": 1, "state": "ready", "phase": "serve",
@@ -266,12 +266,12 @@ The `secret` is shown only in this answer; the server stores its hash, and lists
 
 Two routes that follow OpenAI's chat completions API, so that an existing client works by changing its base address to `https://localhost:8443/v1` and its key. Both need `Authorization: Bearer oi_…`. Errors here have OpenAI's shape, `{"error": {"message", "type", "param", "code"}}`.
 
-**`GET /v1/models`** → `{"object": "list", "data": [{"id": "simulated-lm", "object": "model", "created": 1795300000, "owned_by": "openinfer"}]}`
+**`GET /v1/models`** → `{"object": "list", "data": [{"id": "qwen3.8-27b", "object": "model", "created": 1795300000, "owned_by": "openinfer"}]}`
 
 **`POST /v1/chat/completions`**
 
 ```json
-{"model": "simulated-lm", "messages": [{"role": "user", "content": "Hello"}], "max_tokens": 64, "stream": false}
+{"model": "qwen3.8-27b", "messages": [{"role": "user", "content": "Hello"}], "max_tokens": 64, "stream": false}
 ```
 
 The request goes to the user's running session, as a request from the website does, and appears in the session's list of requests with `source: "api"`.
@@ -289,7 +289,7 @@ Tools, function calls, log probabilities, several choices (`n` other than 1), JS
 The answer, not streamed:
 
 ```json
-{"id": "chatcmpl-<request id>", "object": "chat.completion", "created": 1795300000, "model": "simulated-lm",
+{"id": "chatcmpl-<request id>", "object": "chat.completion", "created": 1795300000, "model": "qwen3.8-27b",
  "choices": [{"index": 0, "finish_reason": "stop", "logprobs": null,
               "message": {"role": "assistant", "content": "the answer", "reasoning_content": "the thinking"}}],
  "usage": {"prompt_tokens": 4, "completion_tokens": 40, "total_tokens": 44},
@@ -398,7 +398,7 @@ until [ "$(get /api/v1/connection-tests/$TEST | jq -r '.valid and .listener_clos
 
 # 4. Check a plan (the server chooses the helper version), start the session it returns, and wait until it is ready.
 BODY=$(jq -n --arg m $MAC --arg g $GPU --arg t $TEST \
-  '{service_device_id:$m, service_version_id:"demo-serve-4bit",
+  '{service_device_id:$m, service_version_id:"qwen3.8-27b-mlx-4bit",
     helpers:[{device_id:$g, version_id:null, draft_model:"enabled", acknowledge_no_draft_model:false, connection_test_id:$t}]}')
 REPLY=$(post /api/v1/sessions/preflight "$BODY")
 PLAN=$(field '.plan | tojson' "$REPLY")
@@ -450,5 +450,21 @@ The same session can then be used from a program: create an API key (`post /api/
 ```sh
 curl -sS --cacert data/tls.crt https://localhost:8443/v1/chat/completions \
   -H "Authorization: Bearer $OPENINFER_API_KEY" -H 'Content-Type: application/json' \
-  -d '{"model": "simulated-lm", "messages": [{"role": "user", "content": "Hello"}], "max_tokens": 40}'
+  -d '{"model": "qwen3.8-27b", "messages": [{"role": "user", "content": "Hello"}], "max_tokens": 40}'
 ```
+
+### OpenAI-compatible inference backends
+
+Set `OPENINFER_MODEL_CONFIG` to the path of a server-side JSON array and restart the web service. Each entry is available only to the specified workspace group. The Session model picker uses the display name, while requests to the provider use its model ID. For example:
+
+```json
+[{
+  "name": "Research API",
+  "group": "00000000-0000-4000-8000-000000000001",
+  "baseUrl": "https://provider.example/v1",
+  "model": "provider-model-id",
+  "apiKeyEnv": "RESEARCH_PROVIDER_KEY"
+}]
+```
+
+Provide the bearer token through the named server environment variable. Omit the field for an unauthenticated loopback service. Use HTTPS for remote providers. The provider must implement Chat Completions, non-streaming one-token probes with usage, and SSE streaming. Starting a Session sends a one-token probe. API Sessions work without attached devices. To bind a local compatible engine to a device pair, set `stages` to the ordered service and worker device UUIDs. Changing the model requires starting a new Session.

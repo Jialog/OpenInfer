@@ -13,7 +13,9 @@ This repository holds the website, the server behind it, and a simulator of infe
 
 ## A Mac that answers faster with a helper
 
-The demo plays one scenario. A Mac serves the model. A desktop PC with an NVIDIA GPU joins the session as a helper and writes part of the answer ahead of the Mac, so the text arrives faster. When the helper leaves, the Mac keeps serving on its own, at its own speed; when the helper comes back, the faster speed returns.
+The demo plays one scenario. A Mac serves Qwen3.8-27B (4-bit, MLX). A desktop PC with an NVIDIA GPU joins the session as a helper and writes part of the answer ahead of the Mac, so the text arrives faster. When the helper leaves, the Mac keeps serving on its own, at its own speed; when the helper comes back, the faster speed returns.
+
+The simulator describes three devices; a session uses the Mac and one of the two helpers. The desktop PC's RTX A5000 (24 GiB) fits only the Q4_K_M helper version, so the server places that one on it. The workstation's RTX 6000 Ada (48 GiB) also fits Q8_0, the more precise version, which the server prefers. Each helper version runs with a Qwen3.5-0.8B draft model.
 
 The speeds below are the **simulator's settings** in `simulator/devices.json`, not measurements of real hardware:
 
@@ -21,8 +23,9 @@ The speeds below are the **simulator's settings** in `simulator/devices.json`, n
 | --- | --- | --- |
 | Mac alone | 20 tokens/s | none |
 | Mac with the GPU helper | 45 tokens/s (2.25 times as fast) | 55% |
+| Mac with the workstation | 52 tokens/s (2.6 times as fast) | 60% |
 
-In both cases the first token comes 0.8 s after the request reaches the Mac.
+In every case the first token comes 0.8 s after the request reaches the Mac.
 
 To see it, start the demo (see [Run it](#run-it)), start a session with both devices and send a request: the page shows the speed and how many tokens the helper wrote. Then type `leave gpu` in the simulator's terminal and send the same request again: it streams at the Mac's own speed. Steps 3 and 5 of [What to try](#what-to-try) walk through it.
 
@@ -98,7 +101,7 @@ npm run devices -- --seed    # terminal 2: the simulated devices, enrolled into 
 
 `npm run demo` makes what it needs on the first start, under `./data`: a self-signed certificate for `localhost` and a PostgreSQL database of its own. Your browser warns about the certificate once; continue to the page (or trust `data/tls.crt` on your machine). Delete `./data` to start again from nothing.
 
-`npm run devices -- --seed` creates the account `demo@example.com`, prints its password once, and enrols the two described devices into it: a Mac that serves and a GPU machine that helps. Sign in with that account and you will find both on the Devices page.
+`npm run devices -- --seed` creates the account `demo@example.com`, prints its password once, and enrols the three described devices into it: a Mac that serves, and a GPU machine and a workstation that help. Sign in with that account and you will find them on the Devices page.
 
 To add the devices to an account of your own instead, run `npm run devices` without `--seed`, create a token under "Add a device" on the Devices page, and type `enroll mac <token>` (then `enroll gpu <token>`) in the simulator's terminal.
 

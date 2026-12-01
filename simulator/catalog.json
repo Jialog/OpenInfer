@@ -1,8 +1,8 @@
 {
   "catalog": {
     "models": {
-      "simulated-lm": {
-        "context_length": 8192,
+      "qwen3.8-27b": {
+        "context_length": 32768,
         "think_end_id": 2,
         "sampling": {
           "temperature": 0.6,
@@ -15,23 +15,23 @@
     },
     "versions": [
       {
-        "id": "demo-serve-4bit",
+        "id": "qwen3.8-27b-mlx-4bit",
         "role": "service",
-        "label": "Simulated model, 4-bit (serving on a Mac)",
-        "model": "simulated-lm",
-        "repo": "simulated/demo-serve-4bit",
+        "label": "Qwen3.8-27B, MLX 4-bit, serving on a Mac (simulated)",
+        "model": "qwen3.8-27b",
+        "repo": "Qwen/Qwen3.8-27B",
         "revision": "simulated-1",
-        "quantization": "4-bit",
+        "quantization": "4-bit (MLX)",
         "files": [
           {
             "path": "model.safetensors",
             "sha256": "2c8ba8859e46015241538fea82945f2525758c51c77e1a4bdb0866a463424844",
-            "size_bytes": "6400000000"
+            "size_bytes": "15200000000"
           },
           {
             "path": "tokenizer.json",
             "sha256": "bc3cc70bd40f4bae87a604e9da654ce86196ed92485d7c32cccec714ab015818",
-            "size_bytes": "12000000"
+            "size_bytes": "20000000"
           }
         ],
         "manifest_sha256": "d6e134eb4b5cbe47e59ea1d0c4b5c5e624397fdb2fd642e234956ae20be23b8d",
@@ -72,18 +72,18 @@
         }
       },
       {
-        "id": "demo-help-8bit",
+        "id": "qwen3.8-27b-q8_0",
         "role": "helper",
-        "label": "Simulated helper, 8-bit",
-        "model": "simulated-lm",
-        "repo": "simulated/demo-help-8bit",
+        "label": "Qwen3.8-27B, GGUF Q8_0, with a Qwen3.5-0.8B draft (simulated)",
+        "model": "qwen3.8-27b",
+        "repo": "Qwen/Qwen3.8-27B",
         "revision": "simulated-1",
-        "quantization": "8-bit",
+        "quantization": "Q8_0 (GGUF)",
         "files": [
           {
             "path": "model.gguf",
             "sha256": "f39d903e64add49abc56855e59e1160eff6481ded1415570ba28753280cb4161",
-            "size_bytes": "9600000000"
+            "size_bytes": "28700000000"
           }
         ],
         "manifest_sha256": "d95bf191f2cb6adf0951dc88a53a9688c4a10505b8aff9ae0b99dd35f47093bb",
@@ -115,13 +115,13 @@
         "draft_model": {
           "enabled": true,
           "mechanism": "simulated",
-          "draft_repo": "simulated/draft",
+          "draft_repo": "Qwen/Qwen3.5-0.8B",
           "draft_revision": "simulated-1",
           "files": [
             {
               "path": "draft.gguf",
               "sha256": "63c6ce5881b6deeb2c8145aaa32f8e0e68f9c9cddd441fbc4d07b66d2c513e40",
-              "size_bytes": "900000000"
+              "size_bytes": "850000000"
             }
           ],
           "parameters": {
@@ -129,7 +129,7 @@
           }
         },
         "compatible_service_version_ids": [
-          "demo-serve-4bit"
+          "qwen3.8-27b-mlx-4bit"
         ],
         "validation": {
           "hardware": [],
@@ -141,18 +141,18 @@
         }
       },
       {
-        "id": "demo-help-4bit",
+        "id": "qwen3.8-27b-q4_k_m",
         "role": "helper",
-        "label": "Simulated helper, 4-bit",
-        "model": "simulated-lm",
-        "repo": "simulated/demo-help-4bit",
+        "label": "Qwen3.8-27B, GGUF Q4_K_M, with a Qwen3.5-0.8B draft (simulated)",
+        "model": "qwen3.8-27b",
+        "repo": "Qwen/Qwen3.8-27B",
         "revision": "simulated-1",
-        "quantization": "4-bit",
+        "quantization": "Q4_K_M (GGUF)",
         "files": [
           {
             "path": "model.gguf",
             "sha256": "dda0843c43e9f67fb507aebe9fc410184304468dece5cbdddcc03fd3fbaf234a",
-            "size_bytes": "5200000000"
+            "size_bytes": "16500000000"
           }
         ],
         "manifest_sha256": "f2411519fe5171d5dacb7841421014557562865167be4fdc3740c9e05e77e0c5",
@@ -184,13 +184,13 @@
         "draft_model": {
           "enabled": true,
           "mechanism": "simulated",
-          "draft_repo": "simulated/draft",
+          "draft_repo": "Qwen/Qwen3.5-0.8B",
           "draft_revision": "simulated-1",
           "files": [
             {
               "path": "draft.gguf",
               "sha256": "63c6ce5881b6deeb2c8145aaa32f8e0e68f9c9cddd441fbc4d07b66d2c513e40",
-              "size_bytes": "900000000"
+              "size_bytes": "850000000"
             }
           ],
           "parameters": {
@@ -198,7 +198,7 @@
           }
         },
         "compatible_service_version_ids": [
-          "demo-serve-4bit"
+          "qwen3.8-27b-mlx-4bit"
         ],
         "validation": {
           "hardware": [],
@@ -212,18 +212,18 @@
     ]
   },
   "requirements": {
-    "demo-serve-4bit": {
+    "qwen3.8-27b-mlx-4bit": {
       "memory_bytes": "21474836480",
-      "disk_bytes": "8000000000"
+      "disk_bytes": "17000000000"
     },
-    "demo-help-8bit": {
-      "memory_bytes": "21474836480",
-      "disk_bytes": "12000000000",
+    "qwen3.8-27b-q8_0": {
+      "memory_bytes": "34359738368",
+      "disk_bytes": "32000000000",
       "precision_rank": 1
     },
-    "demo-help-4bit": {
-      "memory_bytes": "11811160064",
-      "disk_bytes": "7000000000",
+    "qwen3.8-27b-q4_k_m": {
+      "memory_bytes": "22548578304",
+      "disk_bytes": "19000000000",
       "precision_rank": 2
     }
   },

@@ -1,3 +1,5 @@
+import {AgentInference} from './agent-inference.js';
+import {workspaceRouter} from './pp-workspace.js';
 import express,{ type Request,type Response,type NextFunction } from 'express';
 import https from 'node:https';
 import { randomUUID } from 'node:crypto';
@@ -12,10 +14,12 @@ export function createServer(plane:ControlPlane,options:ServerOptions){
  const app=express();app.disable('x-powered-by');app.use(express.json({limit:'1mb'}));
  const route=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req,res).catch(next);};
  // The OpenAI-compatible routes take only an API key and answer in OpenAI's error shape.
+ const inference=new AgentInference();
  const api=createOpenAiRouter(plane);app.use('/v1',api,openAiErrors);
  app.use('/api/v1/auth',createAuthRouter(plane.pool,options.origin,{registration:options.registration}));
  app.post('/api/v1/device/enroll',route(async(req,res)=>res.status(201).json(await plane.enroll(req.body))));
  app.use('/api/v1',requireUser(plane.pool,options.origin));
+ if(process.env.OPENINFER_PP_URL||process.env.OPENINFER_MODEL_CONFIG)app.use('/api/v1/pipeline',workspaceRouter(plane.pool,process.env.OPENINFER_PP_URL??'',inference));
  const user=(req:Request):User=>req.auth!;
  const param=(req:Request,k='id')=>req.params[k] as string;
  const key=(req:Request)=>req.get('Idempotency-Key')??'';
@@ -47,7 +51,11 @@ export function createServer(plane:ControlPlane,options:ServerOptions){
  app.post('/api/v1/files',express.raw({type:()=>true,limit:65536}),route(async(req,res)=>res.status(201).json(await plane.uploadFile(user(req),req.query.name,Buffer.isBuffer(req.body)?req.body:req.is('application/json')?null:Buffer.alloc(0)))));
  app.get('/api/v1/files/:id/content',route(async(req,res)=>{const file=await plane.getFile(user(req),param(req));res.attachment(file.name).type(file.content_type).set('X-Content-Type-Options','nosniff').send(file.bytes);}));
  // The same HTTPS server gives the browser the built web front end.
- if(options.webRoot)app.use(express.static(options.webRoot,{index:'index.html'}));
+ if(options.webRoot){
+  const root=options.webRoot;
+  app.use(express.static(root,{index:'index.html'}));
+  app.get(/^\/(?:login|app(?:\/.*)?)\/?$/,(_req,res)=>res.sendFile('index.html',{root}));
+ }
  app.use((_req,res)=>res.status(404).json({error:new Fault('not_found',404).body()}));
  app.use((error:any,_req:Request,res:Response,_next:NextFunction)=>{const fault=error instanceof Fault?error:new Fault(error?.type==='entity.too.large'?'invalid_input':error?.code==='23505'?'device_busy':error instanceof SyntaxError?'invalid_input':'internal_error',error?.type==='entity.too.large'?413:error?.code==='23505'?409:error instanceof SyntaxError?400:500);if(fault.status>=500)console.error('http request failed',{code:fault.code});res.status(fault.status).json({error:fault.body()});});
  const server=https.createServer({key:options.key,cert:options.cert},app);
@@ -60,8 +68,8 @@ export function createServer(plane:ControlPlane,options:ServerOptions){
   if(url==='/api/v1/ws/device'){
    if(!protocols.includes('openinfer.device.v1'))throw new Fault('invalid_input',400);const deviceId=String(req.headers['x-openinfer-device-id']??'');const token=(req.headers.authorization??'').replace(/^Bearer /,'');await plane.authenticateDevice(deviceId,token);
    devices.handleUpgrade(req,socket,head,ws=>{sockets.add(ws);let connectionId='';let chain:Promise<unknown>=Promise.resolve();
-    const ready=plane.openDevice(deviceId,token,(type,payload)=>send(ws,type==='hello'?{v:1,type,payload}:{v:1,type,message_id:randomUUID(),connection_id:connectionId,device_id:deviceId,sent_at:plane.now().toISOString(),payload}),(code,reason)=>{if(!disposed&&ws.readyState===WebSocket.OPEN)ws.close(code,reason);}).then(id=>{connectionId=id;});
-    ws.on('message',bytes=>{chain=chain.then(async()=>{await ready;let replyTo:string|null=null;try{const value=parse(envelope,JSON.parse(bytes.toString()));replyTo=value.message_id;if(value.device_id!==deviceId||value.connection_id!==connectionId)throw new Fault('forbidden',403);await plane.handleDevice(deviceId,connectionId,value.type,value.payload,value.message_id);}catch(e){const internal=!(e instanceof Fault)&&!(e instanceof SyntaxError);const fault=e instanceof Fault?e:e instanceof SyntaxError?new Fault('invalid_input',400):new Fault('internal_error',500,null,{retryable:true});if(fault.status>=500)console.error('device websocket internal error',{code:fault.code,device_id:deviceId,error_type:e instanceof Error?e.name:'unknown'});send(ws,{v:1,type:'error',message_id:randomUUID(),connection_id:connectionId,device_id:deviceId,sent_at:plane.now().toISOString(),payload:{reply_to:replyTo,error:fault.body()}});if(fault.status===400)ws.close(4400,'protocol_error');else if(fault.status===401)ws.close(4401,'unauthenticated');else if(fault.status===403)ws.close(4403,'forbidden');else if(internal||fault.status>=500)ws.close(1011,'internal_error');}}).catch(error=>{console.error('device websocket chain failed',{code:'internal_error',device_id:deviceId,error_type:error instanceof Error?error.name:'unknown'});ws.close(1011,'internal_error');});});
+    const ready=plane.openDevice(deviceId,token,(type,payload)=>send(ws,type==='hello'?{v:1,type,payload}:{v:1,type,message_id:randomUUID(),connection_id:connectionId,device_id:deviceId,sent_at:plane.now().toISOString(),payload}),(code,reason)=>{if(!disposed&&ws.readyState===WebSocket.OPEN)ws.close(code,reason);}).then(id=>{connectionId=id;inference.attach(deviceId,ws);});
+    ws.on('message',bytes=>{chain=chain.then(async()=>{await ready;let replyTo:string|null=null;try{const decoded=JSON.parse(bytes.toString());if(typeof decoded?.type==='string'&&decoded.type.startsWith('inference.')){inference.receive(ws,decoded);return;}const value=parse(envelope,decoded);replyTo=value.message_id;if(value.device_id!==deviceId||value.connection_id!==connectionId)throw new Fault('forbidden',403);await plane.handleDevice(deviceId,connectionId,value.type,value.payload,value.message_id);}catch(e){const internal=!(e instanceof Fault)&&!(e instanceof SyntaxError);const fault=e instanceof Fault?e:e instanceof SyntaxError?new Fault('invalid_input',400):new Fault('internal_error',500,null,{retryable:true});if(fault.status>=500)console.error('device websocket internal error',{code:fault.code,device_id:deviceId,error_type:e instanceof Error?e.name:'unknown'});send(ws,{v:1,type:'error',message_id:randomUUID(),connection_id:connectionId,device_id:deviceId,sent_at:plane.now().toISOString(),payload:{reply_to:replyTo,error:fault.body()}});if(fault.status===400)ws.close(4400,'protocol_error');else if(fault.status===401)ws.close(4401,'unauthenticated');else if(fault.status===403)ws.close(4403,'forbidden');else if(internal||fault.status>=500)ws.close(1011,'internal_error');}}).catch(error=>{console.error('device websocket chain failed',{code:'internal_error',device_id:deviceId,error_type:error instanceof Error?error.name:'unknown'});ws.close(1011,'internal_error');});});
     ws.on('close',()=>{sockets.delete(ws);const closing=ready.then(()=>plane.closeDevice(deviceId,connectionId)).catch(()=>{console.error('device disconnect persistence failed',{code:'internal_error',device_id:deviceId});}).then(()=>{});deviceClosures.add(closing);void closing.finally(()=>deviceClosures.delete(closing));});ws.on('error',()=>{});
    });
   }else if(url==='/api/v1/ws/browser'){
