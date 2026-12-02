@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {ArrowRight, ArrowUpRight, Cpu, Layers3, Network, Database} from 'lucide-react';
 import './openinfer.css';
 
@@ -5,9 +6,23 @@ export function Brand(){
   return <a className="oi-brand" href="/"><Layers3 aria-hidden size={25}/>OpenInfer</a>;
 }
 
-export function LandingPage(){
+export function LandingPage({email,onSignOut}:{email?:string|null;onSignOut?:()=>Promise<void>}){
+  const [signingOut,setSigningOut]=useState(false);
+  const [signOutError,setSignOutError]=useState(false);
+  async function signOut(){
+    if(!onSignOut||signingOut)return;
+    setSigningOut(true);setSignOutError(false);
+    try{await onSignOut();}
+    catch{setSignOutError(true);}
+    finally{setSigningOut(false);}
+  }
   return <main className="oi-site">
-    <header className="oi-nav"><Brand/><a href="/login">Sign in <ArrowUpRight size={15}/></a></header>
+    <header className="oi-nav"><Brand/>
+      {email===undefined?<span className="oi-nav-loading">Checking account…</span>:
+        email?<div className="oi-nav-account"><span title={email}>{email}</span><button type="button" disabled={signingOut} onClick={()=>void signOut()}>{signingOut?'Signing out…':'Sign out'}</button></div>:
+          <a href="/login">Sign in <ArrowUpRight size={15}/></a>}
+    </header>
+    {signOutError&&<p className="oi-nav-error" role="alert">Could not sign out. Try again.</p>}
     <section className="oi-hero">
       <div><p className="oi-label">Collaborative inference</p>
         <h1>Your GPUs.<br/>One <em>conversation.</em></h1>
