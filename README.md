@@ -105,6 +105,26 @@ npm run devices -- --seed    # terminal 2: the simulated devices, enrolled into 
 
 To add the devices to an account of your own instead, run `npm run devices` without `--seed`, create a token under "Add a device" on the Devices page, and type `enroll mac <token>` (then `enroll gpu <token>`) in the simulator's terminal.
 
+### Run the new workspace without a GPU
+
+Use this mode to try the `/app` interface and chat workflow on one computer:
+
+1. Stop any running OpenInfer demo so its PostgreSQL database and port 8443 are free.
+2. From the repository root, run:
+
+   ```sh
+   npm install
+   npm run demo:workspace
+   ```
+
+3. Open `https://localhost:8443` and accept the local self-signed certificate warning. Click **Sign in**, then **Create an account**. Choose your own email address and a password of 12–128 characters. This creates the account and signs you in; use the same email and password on later runs. Registration is open by default, so no demo credentials are printed or needed. If you already have an account in this demo database, sign in with it instead.
+4. Open **Sessions**, choose **Local simulated API**, and start a session. You can do this even when the Devices page has no devices.
+5. Open the session's chat, send a message, and watch the simulated reply stream in. Reopen the conversation to see the saved prompt and reply.
+
+`demo:workspace` builds and serves the website, starts the Express server and its PostgreSQL database, and starts a loopback OpenAI-compatible mock API. It needs no separate terminal, model configuration file, group ID, or external service. **Do not run `npm run devices -- --seed` for this mode**; that command belongs to the original simulated-device demo above and is only how that demo creates its account. No model or GPU runs, and the reply says it is simulated. This mode does not provide the two-GPU device pipeline.
+
+After trying this mode, `npm run demo` rebuilds the original website and runs the original simulated-device demo.
+
 ## What to try
 
 1. On the Devices page, run the connection test from the GPU machine to the Mac.

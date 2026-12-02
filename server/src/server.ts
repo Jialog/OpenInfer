@@ -19,7 +19,7 @@ export function createServer(plane:ControlPlane,options:ServerOptions){
  app.use('/api/v1/auth',createAuthRouter(plane.pool,options.origin,{registration:options.registration}));
  app.post('/api/v1/device/enroll',route(async(req,res)=>res.status(201).json(await plane.enroll(req.body))));
  app.use('/api/v1',requireUser(plane.pool,options.origin));
- if(process.env.OPENINFER_PP_URL||process.env.OPENINFER_MODEL_CONFIG)app.use('/api/v1/pipeline',workspaceRouter(plane.pool,process.env.OPENINFER_PP_URL??'',inference));
+ if(process.env.OPENINFER_PP_URL||process.env.OPENINFER_MODEL_CONFIG||process.env.OPENINFER_LOCAL_MOCK==='1')app.use('/api/v1/pipeline',workspaceRouter(plane.pool,process.env.OPENINFER_PP_URL??'',inference));
  const user=(req:Request):User=>req.auth!;
  const param=(req:Request,k='id')=>req.params[k] as string;
  const key=(req:Request)=>req.get('Idempotency-Key')??'';
