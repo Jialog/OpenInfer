@@ -31,6 +31,7 @@ async function register() {
   await user.click(await screen.findByRole('button', {name: 'Create an account'}));
   await user.type(screen.getByLabelText('Email'), 'a@example.com');
   await user.type(screen.getByLabelText('Password'), NEW_PASSWORD);
+  await user.type(screen.getByLabelText('Confirm password'), NEW_PASSWORD);
   await user.click(screen.getByRole('button', {name: 'Create account'}));
   await screen.findByRole('link', {name: 'Devices'});
   await waitFor(() => expect(fake.openSocket).toBeDefined());
@@ -100,6 +101,7 @@ describe('full walkthrough', () => {
     await user.click(await screen.findByRole('button', {name: 'Create an account'}));
     await user.type(screen.getByLabelText('Email'), 'a@example.com');
     await user.type(screen.getByLabelText('Password'), NEW_PASSWORD);
+    await user.type(screen.getByLabelText('Confirm password'), NEW_PASSWORD);
     await user.click(screen.getByRole('button', {name: 'Create account'}));
     await screen.findByRole('link', {name: 'Devices'});
 
@@ -213,6 +215,22 @@ describe('full walkthrough', () => {
 });
 
 describe('identity', () => {
+  it('requires a matching confirmation before registration reaches the server', async () => {
+    page();
+    await user.click(await screen.findByRole('button', {name: 'Create an account'}));
+    await user.type(screen.getByLabelText('Email'), 'a@example.com');
+    await user.type(screen.getByLabelText('Password'), NEW_PASSWORD);
+    await user.type(screen.getByLabelText('Confirm password'), WRONG_PASSWORD);
+    await user.click(screen.getByRole('button', {name: 'Create account'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Passwords do not match.');
+    expect(fake.callsTo('POST', /^\/auth\/register$/)).toHaveLength(0);
+    await user.clear(screen.getByLabelText('Confirm password'));
+    await user.type(screen.getByLabelText('Confirm password'), NEW_PASSWORD);
+    await user.click(screen.getByRole('button', {name: 'Create account'}));
+    await screen.findByRole('link', {name: 'Devices'});
+    expect(fake.callsTo('POST', /^\/auth\/register$/)).toHaveLength(1);
+  });
+
   it('keeps the form and shows the reason after a wrong password', async () => {
     fake.accounts.set('a@example.com', {password: RIGHT_PASSWORD, identity: {user_id: 'u', email: 'a@example.com', group_id: 'g', csrf_token: 'c', expires_at: 'x'}});
     page();
@@ -261,6 +279,7 @@ describe('identity', () => {
     fake.registrationClosed = true;
     await user.type(screen.getByLabelText('Email'), 'new@example.com');
     await user.type(screen.getByLabelText('Password'), NEW_PASSWORD);
+    await user.type(screen.getByLabelText('Confirm password'), NEW_PASSWORD);
     await user.click(screen.getByRole('button', {name: 'Create account'}));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Registration is closed on this control plane. To get an account, ask the administrator of this control plane (the person who installed it).');
