@@ -26,8 +26,14 @@ export function loadSessionModels(): ModelEntry[] {
 }
 
 export function workspaceModels(models: ModelEntry[], group: string, resources: Resources) {
-  return models.filter(m => m.group === group && (!m.stages ||
+  const available=models.filter(m => m.group === group && (!m.stages ||
     m.stages.every((id, index) => resources.stages[index]?.id === id)));
+  // The self-contained local workspace demo supplies one model to every account.
+  // Its endpoint is loopback and is started by simulator/src/workspace-demo.ts.
+  if(process.env.OPENINFER_LOCAL_MOCK==='1' && process.env.OPENINFER_LOCAL_MOCK_URL)
+    available.push({name:'Local simulated API',model:'openinfer-local-mock',group,
+      baseUrl:process.env.OPENINFER_LOCAL_MOCK_URL});
+  return available;
 }
 
 export function modelTarget(name: string, entries: ModelEntry[], resources: Resources) {

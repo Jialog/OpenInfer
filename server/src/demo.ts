@@ -46,5 +46,9 @@ process.env.OPENINFER_CATALOG_FILE ??= join(root, 'simulator', 'catalog.json');
 process.env.OPENINFER_WEB_DIR ??= join(root, 'web', 'dist');
 
 console.info(`Open ${process.env.OPENINFER_ORIGIN} in a browser. Its certificate is self-signed (${process.env.OPENINFER_TLS_CERT}): the browser asks once before it shows the page.`);
-console.info('Then start the simulated devices in another terminal: npm run devices -- --seed');
+if (process.env.OPENINFER_LOCAL_MOCK === '1') {
+  console.info('Sign in, open Sessions, and choose Local simulated API to start chatting.');
+} else {
+  console.info('Then start the simulated devices in another terminal: npm run devices -- --seed');
+}
 await import('./main.js');

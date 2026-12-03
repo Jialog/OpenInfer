@@ -50,6 +50,11 @@ export function App() {
     [client],
   );
 
+  const signOutFromLanding = useCallback(async () => {
+    await client.post('/auth/logout', {});
+    dispatch({type: 'signed_out'});
+  }, [client]);
+
   const pp = import.meta.env.VITE_OPENINFER_PP === '1';
   const path=window.location.pathname;
   const appPath=path==='/app'||path.startsWith('/app/');
@@ -62,7 +67,8 @@ export function App() {
       window.location.replace(/^\/app(?:\/[a-z0-9/-]*)?$/.test(next)?next:'/app');
     }
   },[pp,path,appPath,identity.status]);
-  if (pp && path==='/' && ['', '#', '#/'].includes(window.location.hash)) return <LandingPage/>;
+  if (pp && path==='/' && ['', '#', '#/'].includes(window.location.hash))
+    return <LandingPage email={identity.status==='signed_in'?identity.identity.email:identity.status==='signed_out'?null:undefined} onSignOut={signOutFromLanding}/>;
   if (pp && identity.status === 'signed_in' && appPath) return <PipelinePage email={identity.identity.email} csrf={identity.identity.csrf_token} client={client} onLogout={async()=>{await client.post('/auth/logout',{});dispatch({type:'signed_out'});window.location.assign('/');}}/>;
   if (identity.status === 'signed_in') {
     return (

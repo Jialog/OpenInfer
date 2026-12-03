@@ -1,4 +1,4 @@
-import {render,screen,fireEvent} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import {beforeEach,expect,it,vi} from 'vitest';
 import {ApiClient} from '@/api/client';
 import {ApiError,networkError} from '@/api/errors';
@@ -18,6 +18,21 @@ beforeEach(()=>history.replaceState(null,'','/app/devices'));
 it('keeps the explanation below the homepage GPU diagram',()=>{
   render(<LandingPage/>);
   for(const name of ['How a request runs','Connect the devices','Check the link','Trace the result'])expect(screen.getByRole('heading',{name})).toBeVisible();
+});
+
+it('shows the signed-in account and a sign-out action on the landing page',async()=>{
+  const signOut=vi.fn().mockResolvedValue(undefined);
+  render(<LandingPage email="demo@example.org" onSignOut={signOut}/>);
+  expect(screen.getByText('demo@example.org')).toBeVisible();
+  expect(screen.queryByRole('link',{name:'Sign in'})).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Sign out'}));
+  await waitFor(()=>expect(signOut).toHaveBeenCalledOnce());
+});
+
+it('does not show sign-in before account restoration finishes',()=>{
+  render(<LandingPage email={undefined}/>);
+  expect(screen.getByText('Checking account…')).toBeVisible();
+  expect(screen.queryByRole('link',{name:'Sign in'})).toBeNull();
 });
 
 it('shows the server reason, allows retry and clears the error after success',async()=>{
