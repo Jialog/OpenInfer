@@ -35,7 +35,7 @@ export function WorkspaceFiles({client}:{client:ApiClient}) {
     finally{setWorking(false);}
   }
 
-  return <><p className="oi-label">Personal workspace</p><h1>Files</h1>
+  return <><h1>Files</h1>
     <section className="oi-panel"><h2>PDF library</h2>
       <p>Upload a PDF to share with this workspace. Maximum 10 MiB per file.</p>
       <label className="oi-button pdf-upload"><Upload size={16}/>{working?'Uploading…':'Upload PDF'}

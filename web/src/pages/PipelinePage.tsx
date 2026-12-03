@@ -54,7 +54,7 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
     setPath(next);setDrawer(false);setDeviceNotice('');setDraft('');setPdf(null);uploadVersion.current++;setUploading(false);setError('');
   }
   const view=path.split('/')[2];
-  const chat=view==='chats'||(!view&&!!state?.session);
+  const chat=view==='chats'||!view;
   const selected=view==='chats'?path.split('/')[3]:undefined;
   const threads=new Map<string,string>();
   const selectedTurn=state?.history.find(turn=>turn.conversation_id===selected);
@@ -142,15 +142,22 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
     <div className={'studio-content '+(chat?'chat-view':'')}>
       {refreshFailed&&<p role="status">Workspace status could not be refreshed. Showing the last known state. <button className="oi-control" onClick={()=>void refresh().catch(()=>setRefreshFailed(true))}>Refresh</button></p>}
       {error&&<p role="alert" className="chat-error">{error}</p>}
-      {view==='files'?<WorkspaceFiles client={client}/>:chat?<><header className="chat-header"><Layers3 size={17}/>{model}<small>{api?'OpenAI-compatible API':'Pipeline parallel'}</small></header>
-        <div className="chat-flow">{!selected&&!live&&<div className="chat-empty"><Layers3 size={32}/><h1>What’s on your mind?</h1></div>}
+      {view==='files'?<WorkspaceFiles client={client}/>:chat?<>
+        <div className="chat-flow">{!selected&&!live&&<div className="chat-empty"><Layers3 size={32}/><h1>What’s on your mind?</h1>
+          {!state?<p className="oi-muted">Loading workspace…</p>:state.session&&ready?<p className="chat-current-model"><span className="session-status-dot" aria-hidden="true"/>Current model: {model}</p>:
+            <><p className="chat-no-model"><span className="session-status-dot" aria-hidden="true"/>No model running</p>
+            <button className="oi-button chat-sessions-button" onClick={()=>go('/app/sessions')}>Go to sessions</button></>}
+        </div>}
+        {selected&&state&&!state.session&&<div className="chat-ended-session"><p className="chat-no-model"><span className="session-status-dot" aria-hidden="true"/>No model running</p><button className="oi-button chat-sessions-button" onClick={()=>go('/app/sessions')}>Go to sessions</button></div>}
         {selected&&state&&!threads.has(selected)&&!visibleLive?<p>Conversation unavailable.</p>:null}
         {turns.map(t=><div key={t.id}><p className="user-message">{t.prompt}{t.pdf_id&&pdfLink(t.pdf_id,t.pdf_name??'PDF')}</p>{t.prompt&&<div className="model-message"><Layers3 size={18}/><p>{t.answer||t.error||(t.status==='running'?'Generating…':'Reply unavailable.')}</p></div>}</div>)}
         {visibleLive&&live&&<div><p className="user-message">{live.prompt}{live.pdf&&pdfLink(live.pdf.id,live.pdf.name)}</p>{live.prompt&&<div className="model-message"><Layers3 size={18}/><p>{live.answer||'Generating…'}</p></div>}</div>}<div ref={bottom}/></div>
-        {canChat?<form className="composer" onSubmit={e=>{e.preventDefault();void send();}}><textarea aria-label="Message" placeholder="Message OpenInfer" maxLength={4000} rows={2} value={draft} onChange={e=>setDraft(e.target.value)}
+        {canChat?<form className="composer" onSubmit={e=>{e.preventDefault();void send();}}><textarea aria-label="Message" placeholder="Message OpenInfer" maxLength={4000} rows={2} value={draft} disabled={!ready} onChange={e=>setDraft(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(ready)void send();}}}/>
           {pdf&&<p className="pdf-draft">{pdfLink(pdf.id,pdf.name)} <button type="button" aria-label="Remove PDF attachment" onClick={()=>setPdf(null)}>×</button></p>}
-          <div><label className="attach-pdf" title="Attach PDF (up to 10 MiB)"><Paperclip size={18}/><input aria-label="Attach PDF" type="file" accept=".pdf,application/pdf" disabled={uploading||working} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file);}}/></label><small>{uploading?'Uploading PDF…':phase||(!state?'Loading…':ready?(api?'API session':'Two GPUs available'):'Device pool offline')}</small><button aria-label="Send message" disabled={working||uploading||!ready||(!draft.trim()&&!pdf)||(!!selected&&!threads.has(selected))}><ArrowUp size={20}/></button></div></form>:<p className="oi-muted">Saved conversation · read only</p>}</>:
+          <div><label className="attach-pdf" title="Attach PDF (up to 10 MiB)"><Paperclip size={18}/><input aria-label="Attach PDF" type="file" accept=".pdf,application/pdf" disabled={uploading||working||!ready} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file);}}/></label><small>{uploading?'Uploading PDF…':phase||(!state?'Loading…':ready?(api?'API session':'Two GPUs available'):'Device pool offline')}</small><button aria-label="Send message" disabled={working||uploading||!ready||(!draft.trim()&&!pdf)||(!!selected&&!threads.has(selected))}><ArrowUp size={20}/></button></div></form>:
+          !state?.session?<div className="composer composer-disabled"><textarea aria-label="Message" placeholder="Start a session to chat" rows={2} disabled/><div><small>{state?'No model running':'Loading workspace…'}</small><button aria-label="Send message" disabled><ArrowUp size={20}/></button></div></div>:
+            <p className="oi-muted">Saved conversation · read only</p>}</>:
       <><h1>{view==='devices'?'Devices':view==='models'?'Models':'Inference sessions'}</h1>
       {view!=='devices'?<>
         {state?.session&&<section className="oi-panel"><p className={`session-status ${ready?'':'session-status-unavailable'}`}><span className="session-status-dot" aria-hidden="true"/>{ready?'Alive':'Unavailable'}</p><h2>{model}</h2>
