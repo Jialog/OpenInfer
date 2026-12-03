@@ -131,9 +131,12 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
   return <main className="oi-work studio">
     <button className="studio-menu oi-control" onClick={()=>setDrawer(!drawer)} aria-expanded={drawer}><Menu size={18}/>Workspace</button>
     <aside className="studio-rail" data-open={drawer}><Brand/><button className="oi-button" disabled={working||!state?.session} onClick={()=>go('/app')}><Plus size={17}/>New chat</button>
-      <nav><button aria-current={view==='devices'?'page':undefined} onClick={()=>go('/app/devices')}><Cpu size={17}/>Devices</button>
-      <button aria-current={view==='sessions'?'page':undefined} onClick={()=>go('/app/sessions')}><Server size={17}/>Sessions</button>
-      <button aria-current={view==='models'?'page':undefined} onClick={()=>go('/app/models')}><Layers3 size={17}/>Models</button><button aria-current={view==='files'?'page':undefined} onClick={()=>go('/app/files')}><FileText size={17}/>Files</button></nav>
+      <nav>
+        <button aria-current={view==='sessions'?'page':undefined} onClick={()=>go('/app/sessions')}><Server size={17}/>Sessions</button>
+        <button aria-current={view==='devices'?'page':undefined} onClick={()=>go('/app/devices')}><Cpu size={17}/>Devices</button>
+      <button aria-current={view==='models'?'page':undefined} onClick={()=>go('/app/models')}><Layers3 size={17}/>Models</button>
+      <button aria-current={view==='files'?'page':undefined} onClick={()=>go('/app/files')}><FileText size={17}/>Files</button>
+      </nav>
       <small>Conversations in session</small><div className="rail-history">{[...threads].map(([id,title])=><button key={id} title={title} aria-current={selected===id?'page':undefined} onClick={()=>go('/app/chats/'+id)}><MessageSquare size={15}/><span>{title}</span></button>)}</div>
       <footer><small>{email}</small><button onClick={()=>void onLogout()}><LogOut size={15}/>Sign out</button></footer></aside>
     <div className={'studio-content '+(chat?'chat-view':'')}>
@@ -148,18 +151,18 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(ready)void send();}}}/>
           {pdf&&<p className="pdf-draft">{pdfLink(pdf.id,pdf.name)} <button type="button" aria-label="Remove PDF attachment" onClick={()=>setPdf(null)}>×</button></p>}
           <div><label className="attach-pdf" title="Attach PDF (up to 10 MiB)"><Paperclip size={18}/><input aria-label="Attach PDF" type="file" accept=".pdf,application/pdf" disabled={uploading||working} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file);}}/></label><small>{uploading?'Uploading PDF…':phase||(!state?'Loading…':ready?(api?'API session':'Two GPUs available'):'Device pool offline')}</small><button aria-label="Send message" disabled={working||uploading||!ready||(!draft.trim()&&!pdf)||(!!selected&&!threads.has(selected))}><ArrowUp size={20}/></button></div></form>:<p className="oi-muted">Saved conversation · read only</p>}</>:
-      <><p className="oi-label">Personal workspace</p><h1>{view==='devices'?'Devices':view==='models'?'Models':'Inference sessions'}</h1>
+      <><h1>{view==='devices'?'Devices':view==='models'?'Models':'Inference sessions'}</h1>
       {view!=='devices'?<>
-        {state?.session&&<section className="oi-panel"><p className="oi-label">Active inference session</p><h2>{model}</h2><p>{api?'OpenAI-compatible API':stageNames} · {state.session.id.slice(0,8)}</p>
-          <button className="oi-button" onClick={()=>go('/app')}>New chat in session</button> <button className="oi-control" disabled={working} onClick={()=>void deviceAction('end')}>End session</button></section>}
-        {state&&!state.session&&<section className="oi-panel"><h2>Start an inference session</h2>
-          <label htmlFor="session-model">Model</label> <select id="session-model" value={chosenModel} onChange={event=>setChosenModel(event.target.value)}>
-            <option value="">Choose a model</option>{state.models?.map(m=><option key={m}>{m}</option>)}</select>
+        {state?.session&&<section className="oi-panel"><p className={`session-status ${ready?'':'session-status-unavailable'}`}><span className="session-status-dot" aria-hidden="true"/>{ready?'Alive':'Unavailable'}</p><h2>{model}</h2>
+          <div className="session-actions"><button className="oi-button session-action" onClick={()=>go('/app')}>New chat in session</button><button className="session-action session-end-button" disabled={working} onClick={()=>void deviceAction('end')}>End session</button></div></section>}
+        {state&&!state.session&&<section className="oi-panel"><p className="session-status session-status-idle"><span className="session-status-dot" aria-hidden="true"/>No session running</p><h2>Start a session by choosing a model:</h2>
+          <div className="session-model-picker"><select id="session-model" value={chosenModel} onChange={event=>setChosenModel(event.target.value)}>
+            <option value="">Choose a model</option>{state.models?.map(m=><option key={m}>{m}</option>)}</select></div>
           {selectedApi||state.phase==='select_model'?<>
             <p>{selectedApi?'OpenAI-compatible API':stageNames}</p>
-            <button className="oi-button" disabled={working||!chosenModel} onClick={()=>void deviceAction('start')}>Start session</button></>:
+            <button className="oi-button session-action" disabled={working||!chosenModel} onClick={()=>void deviceAction('start')}>Start session</button></>:
             <><p>{state.phase==='test_pipeline'?'Test the pipeline before starting a GPU session.':'Connect and bind two devices to start a GPU session.'}</p>
-            <button className="oi-button" onClick={()=>go('/app/devices')}>{state.phase==='test_pipeline'?'Check devices':'Configure devices'}</button></>}
+            <button className="oi-button session-action" onClick={()=>go('/app/devices')}>{state.phase==='test_pipeline'?'Check devices':'Configure devices'}</button></>}
 
         </section>}
         {view==='models'&&state?.models?.map(name=><section key={name} className="oi-panel"><Layers3/><h2>{name}</h2><p>{apiModels.includes(name)?'OpenAI-compatible API':'Two-GPU pipeline · 2,048-token context'}</p></section>)}
