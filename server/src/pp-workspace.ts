@@ -17,7 +17,7 @@ export function workspaceRouter(pool:Pool,endpoint:string,inference=new AgentInf
     const link=await pool.query('SELECT tested_at,inference_ms FROM pp_links WHERE group_id=$1 AND inference_ms IS NOT NULL',[group]);
     const recent=await pool.query('SELECT id,started_at,ended_at,configuration FROM pp_sessions WHERE group_id=$1 ORDER BY started_at DESC',[group]);
     const session=recent.rows.find(row=>row.ended_at===null)??null;
-    const history=await pool.query('SELECT id,conversation_id,session_id,prompt,answer,started_at,completed_at,status,error FROM pipeline_requests WHERE group_id=$1 ORDER BY coalesce(started_at,completed_at) DESC',[group]);
+    const history=await pool.query('SELECT r.id,conversation_id,session_id,prompt,answer,started_at,completed_at,status,error,pdf_id,f.name AS pdf_name FROM pipeline_requests r LEFT JOIN files f ON f.id=r.pdf_id AND f.group_id=r.group_id WHERE r.group_id=$1 ORDER BY coalesce(started_at,completed_at) DESC',[group]);
     // This is a projection, not a second persisted lifecycle. Transitions recheck
     // the underlying rows under the group lock before committing.
     const available=workspaceModels(models,group,resources);

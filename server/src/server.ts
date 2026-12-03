@@ -48,6 +48,8 @@ export function createServer(plane:ControlPlane,options:ServerOptions){
  // ?download: the saved result as a file to keep
  app.get('/api/v1/requests/:id/result',route(async(req,res)=>{const result=await plane.getResult(user(req),param(req));if(req.query.download!==undefined)res.attachment(`request-${param(req)}.json`);res.json(result);}));
  // Files: a prompt uploaded as the request's body (a .txt or .md file, its name in the query), and its download.
+ app.get('/api/v1/documents',route(async(req,res)=>res.set('Cache-Control','no-store').json(await plane.listPdfs(user(req)))));
+ app.post('/api/v1/documents',express.raw({type:()=>true,limit:'10mb'}),route(async(req,res)=>res.status(201).json(await plane.uploadPdf(user(req),req.query.name,req.body))));
  app.post('/api/v1/files',express.raw({type:()=>true,limit:65536}),route(async(req,res)=>res.status(201).json(await plane.uploadFile(user(req),req.query.name,Buffer.isBuffer(req.body)?req.body:req.is('application/json')?null:Buffer.alloc(0)))));
  app.get('/api/v1/files/:id/content',route(async(req,res)=>{const file=await plane.getFile(user(req),param(req));res.attachment(file.name).type(file.content_type).set('X-Content-Type-Options','nosniff').send(file.bytes);}));
  // The same HTTPS server gives the browser the built web front end.

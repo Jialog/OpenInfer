@@ -316,9 +316,24 @@ export class ControlPlane extends EventEmitter {
   if(!body)throw new Fault('invalid_input',400,'file',{message:'Send the file itself as the request body, not JSON.'});
   let text='';try{text=new TextDecoder('utf-8',{fatal:true}).decode(body);}catch{throw new Fault('invalid_input',400,'file',{message:'The file is not UTF-8 text.'});}
   if(!text.trim())throw new Fault('invalid_input',400,'file',{message:'The file is empty.'});
+  return this.saveFile(user,name,/\.md$/i.test(name)?'text/markdown':'text/plain',body);
+ }
+ async uploadPdf(user:User,name:unknown,body:unknown){
+  if(typeof name!=='string'||name.length>255||!/^[^/\\\x00-\x1f]+\.pdf$/i.test(name))
+   throw new Fault('invalid_input',400,'name',{message:'Choose a PDF file with a valid file name.'});
+  if(!Buffer.isBuffer(body)||!/^%PDF-\d\.\d/.test(body.subarray(0,8).toString('latin1'))||!body.subarray(-1024).includes('%%EOF'))
+   throw new Fault('invalid_input',400,'file',{message:'The uploaded file has no valid PDF header or end marker.'});
+  if(body.length>10485760)throw new Fault('invalid_input',413,'file');
+  return this.saveFile(user,name,'application/pdf',body);
+ }
+ async listPdfs(user:User){
+  const {rows}=await this.pool.query("SELECT id,name,content_type,size_bytes,sha256,created_at,object_key FROM files WHERE group_id=$1 AND content_type='application/pdf' ORDER BY created_at DESC,id",[user.group_id]);
+  return {storage:this.storage(),files:rows.map(f=>({...this.fileView(f),object_key:f.object_key}))};
+ }
+ private async saveFile(user:User,name:string,contentType:string,body:Buffer){
   const fileId=randomUUID(),key=`files/${fileId}`;
   try{await this.store.put(key,body);}catch{throw this.fileFault('saved to');}
-  return {file:this.fileView(await this.tx(c=>insert(c,'files',{id:fileId,group_id:user.group_id,user_id:user.user_id,name,content_type:/\.md$/i.test(name)?'text/markdown':'text/plain',size_bytes:body.length,sha256:hash(body),object_key:key,created_at:this.now()})))};
+  return {file:this.fileView(await this.tx(c=>insert(c,'files',{id:fileId,group_id:user.group_id,user_id:user.user_id,name,content_type:contentType,size_bytes:body.length,sha256:hash(body),object_key:key,created_at:this.now()})))};
  }
  async getFile(user:User,key:string){const f=await this.lookup('files',key,user);return {name:f.name as string,content_type:f.content_type as string,bytes:await this.stored(f.object_key,'file')};}
  // A request whose prompt is an uploaded file: the file's text, read back from the store before the transaction, goes on
@@ -328,7 +343,7 @@ export class ControlPlane extends EventEmitter {
   // and need not be stored any more.
   let promptFileId:string|null=null;
   if(body&&typeof body==='object'&&(body as Row).prompt_file_id!==undefined&&!(await this.pool.query('SELECT 1 FROM requests WHERE group_id=$1 AND user_id=$2 AND submission_id=$3',[user.group_id,user.user_id,key])).rowCount){
-   const {prompt_file_id,...rest}=parse(inputSchema,body);promptFileId=prompt_file_id!;body={...rest,prompt:(await this.getFile(user,promptFileId)).bytes.toString('utf8')};}
+   const {prompt_file_id,...rest}=parse(inputSchema,body);promptFileId=prompt_file_id!;const file=await this.getFile(user,promptFileId);if(file.content_type==='application/pdf')throw new Fault('invalid_input',400,'prompt_file_id');body={...rest,prompt:file.bytes.toString('utf8')};}
   const rid=await this.tx(async c=>{
   const old=(await c.query('SELECT id FROM requests WHERE group_id=$1 AND user_id=$2 AND submission_id=$3',[user.group_id,user.user_id,key])).rows[0];if(old)return old.id;
   const s=await this.one(c,'sessions',sessionId,user.group_id),unready=(device_id:string)=>new Fault('session_not_ready',409,null,{device_id,phase:'serve'});if(!['ready','degraded'].includes(s.state)||s.submissions_blocked)throw unready(s.config.plan.service_device_id);

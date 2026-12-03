@@ -11,9 +11,10 @@ import {Fault, parse} from './protocol.js';
 export async function runPipeline(pool: Pool, endpoint: string, req: Request, res: Response,inference:AgentInference,models:ModelEntry[]=[]) {
   const body = parse(z.object({
     session_id:z.uuid(),
-    prompt:z.string().trim().min(1).max(4000),
+    prompt:z.string().trim().max(4000),
+    pdf_id:z.uuid().optional(),
     conversation_id:z.string().uuid().optional(),
-  }).strict(), req.body);
+  }).strict().refine(input=>input.prompt.length>0||!!input.pdf_id), req.body);
   const group=req.auth!.group_id;
   const id=randomUUID();
   const conversation=body.conversation_id??id;
@@ -28,6 +29,10 @@ export async function runPipeline(pool: Pool, endpoint: string, req: Request, re
     if(!active.rowCount)throw new Fault('invalid_state',409,null,{message:'Start or open an active inference session before sending a message.'});
     const resources=await readDevicePool(db,group,endpoint);
     target=modelTarget(active.rows[0].configuration?.model??defaultModel,workspaceModels(models,group,resources),resources);
+    if(body.pdf_id){
+      const pdf=await db.query("SELECT 1 FROM files WHERE group_id=$1 AND id=$2 AND content_type='application/pdf'",[group,body.pdf_id]);
+      if(!pdf.rowCount)throw new Fault('not_found',404);
+    }
     if(body.conversation_id){
       const owner=await db.query('SELECT 1 FROM pp_conversations WHERE id=$1 AND group_id=$2 AND session_id=$3',[conversation,group,sessionId]);
       if(!owner.rowCount)throw new Fault('not_found',404);
@@ -37,17 +42,22 @@ export async function runPipeline(pool: Pool, endpoint: string, req: Request, re
     await db.query("UPDATE pipeline_requests SET status='failed',error='Reply interrupted',completed_at=now() WHERE session_id=$1 AND status='running' AND started_at<now()-interval '3 minutes'",[sessionId]);
     const busy=await db.query("SELECT 1 FROM pipeline_requests WHERE session_id=$1 AND status='running' LIMIT 1",[sessionId]);
     if(busy.rowCount)throw new Fault('request_busy',409);
-    await db.query("INSERT INTO pipeline_requests (id,group_id,conversation_id,prompt,answer,model,session_id,status,started_at,completed_at) VALUES ($1,$2,$3,$4,'',$5,$6,'running',now(),NULL)",
-      [id,group,conversation,body.prompt,target.alias,sessionId]);
+    await db.query("INSERT INTO pipeline_requests (id,group_id,conversation_id,prompt,answer,model,session_id,pdf_id,status,started_at,completed_at) VALUES ($1,$2,$3,$4,'',$5,$6,$7,CASE WHEN $4='' THEN 'completed' ELSE 'running' END,now(),CASE WHEN $4='' THEN now() END)",
+      [id,group,conversation,body.prompt,target.alias,sessionId,body.pdf_id??null]);
     await db.query('COMMIT');
   }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
+  if(!body.prompt){
+    res.type('application/x-ndjson').set('Cache-Control','no-store').end(
+      JSON.stringify({conversation_id:conversation,turn_id:id})+'\n'+JSON.stringify({id})+'\n');
+    return;
+  }
   const controller=new AbortController();
   const disconnected=()=>{if(!res.writableFinished)controller.abort();};
   res.once('close',disconnected);
   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(120000)]);
   let answer='';
   try {
-    const past=await pool.query("SELECT prompt,answer FROM pipeline_requests WHERE group_id=$1 AND conversation_id=$2 AND status='completed' ORDER BY coalesce(started_at,completed_at) DESC,id DESC LIMIT 128",[group,conversation]);
+    const past=await pool.query("SELECT prompt,answer FROM pipeline_requests WHERE group_id=$1 AND conversation_id=$2 AND status='completed' AND prompt<>'' ORDER BY coalesce(started_at,completed_at) DESC,id DESC LIMIT 128",[group,conversation]);
     const messages=past.rows.reverse().flatMap(turn=>[{role:'user',content:turn.prompt},{role:'assistant',content:turn.answer}]);
     messages.push({role:'user',content:body.prompt});
     let upstream:globalThis.Response;

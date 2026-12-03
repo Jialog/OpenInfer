@@ -231,3 +231,20 @@ test('an upload the bucket does not take is refused and leaves no record', async
     assert.deepEqual([reply.status, reply.json.error.code, reply.json.error.retryable], [502, 'file_store_failed', true]);
   } finally { store.down = false; }
 });
+
+test('workspace PDFs are validated, listed by group and downloadable byte for byte', async () => {
+  const {browser} = await register(), other = await register();
+  const bytes = Buffer.from('%PDF-1.7\nexample\n%%EOF\n');
+  const post = (name:string, body:Buffer) => call('/api/v1/documents?name='+name,'POST',body,{...browser,'content-type':'application/pdf'});
+  assert.equal((await post('notes.txt',bytes)).status,400);
+  assert.equal((await post('fake.pdf',Buffer.from('hello'))).status,400);
+  assert.equal((await post('large.pdf',Buffer.alloc(10485761))).status,413);
+  const saved = await post('demo.pdf',bytes);
+  assert.equal(saved.status,201);
+  const id = saved.json.file.id;
+  const list = await call('/api/v1/documents','GET',undefined,browser);
+  assert.equal(list.json.files[0].object_key,'files/'+id);
+  assert.deepEqual((await call('/api/v1/documents','GET',undefined,other.browser)).json.files,[]);
+  assert.equal((await call('/api/v1/files/'+id+'/content','GET',undefined,other.browser)).status,403);
+  assert.deepEqual((await call('/api/v1/files/'+id+'/content','GET',undefined,browser)).bytes,bytes);
+});
