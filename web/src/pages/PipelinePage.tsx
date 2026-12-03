@@ -148,7 +148,6 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
             <><p className="chat-no-model"><span className="session-status-dot" aria-hidden="true"/>No model running</p>
             <button className="oi-button chat-sessions-button" onClick={()=>go('/app/sessions')}>Go to sessions</button></>}
         </div>}
-        {selected&&state&&!state.session&&<div className="chat-ended-session"><p className="chat-no-model"><span className="session-status-dot" aria-hidden="true"/>No model running</p><button className="oi-button chat-sessions-button" onClick={()=>go('/app/sessions')}>Go to sessions</button></div>}
         {selected&&state&&!threads.has(selected)&&!visibleLive?<p>Conversation unavailable.</p>:null}
         {turns.map(t=><div key={t.id}><p className="user-message">{t.prompt}{t.pdf_id&&pdfLink(t.pdf_id,t.pdf_name??'PDF')}</p>{t.prompt&&<div className="model-message"><Layers3 size={18}/><p>{t.answer||t.error||(t.status==='running'?'Generating…':'Reply unavailable.')}</p></div>}</div>)}
         {visibleLive&&live&&<div><p className="user-message">{live.prompt}{live.pdf&&pdfLink(live.pdf.id,live.pdf.name)}</p>{live.prompt&&<div className="model-message"><Layers3 size={18}/><p>{live.answer||'Generating…'}</p></div>}</div>}<div ref={bottom}/></div>
@@ -156,7 +155,7 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(ready)void send();}}}/>
           {pdf&&<p className="pdf-draft">{pdfLink(pdf.id,pdf.name)} <button type="button" aria-label="Remove PDF attachment" onClick={()=>setPdf(null)}>×</button></p>}
           <div><label className="attach-pdf" title="Attach PDF (up to 10 MiB)"><Paperclip size={18}/><input aria-label="Attach PDF" type="file" accept=".pdf,application/pdf" disabled={uploading||working||!ready} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file);}}/></label><small>{uploading?'Uploading PDF…':phase||(!state?'Loading…':ready?(api?'API session':'Two GPUs available'):'Device pool offline')}</small><button aria-label="Send message" disabled={working||uploading||!ready||(!draft.trim()&&!pdf)||(!!selected&&!threads.has(selected))}><ArrowUp size={20}/></button></div></form>:
-          !state?.session?<div className="composer composer-disabled"><textarea aria-label="Message" placeholder="Start a session to chat" rows={2} disabled/><div><small>{state?'No model running':'Loading workspace…'}</small><button aria-label="Send message" disabled><ArrowUp size={20}/></button></div></div>:
+          !selected&&!state?.session?<div className="composer composer-disabled"><textarea aria-label="Message" placeholder="Start a session to chat" rows={2} disabled/><div><small>{state?'No model running':'Loading workspace…'}</small><button aria-label="Send message" disabled><ArrowUp size={20}/></button></div></div>:
             <p className="oi-muted">Saved conversation · read only</p>}</>:
       <><h1>{view==='devices'?'Devices':view==='models'?'Models':'Inference sessions'}</h1>
       {view!=='devices'?<>
