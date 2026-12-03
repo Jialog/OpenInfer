@@ -60,3 +60,16 @@
 .enroll-terminal{position:relative;background:#19352c;color:#eef6ef;border-radius:8px;padding:14px 38px 14px 14px}
 .enroll-terminal pre{font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .enroll-terminal button{position:absolute;right:12px;top:14px}
+
+.pdf-upload{position:relative;display:inline-flex;align-items:center;gap:8px;margin:12px 0;overflow:hidden}
+.pdf-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pdf-upload:focus-within{outline:2px solid currentColor;outline-offset:2px}
+.pdf-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.pdf-row div{min-width:0;flex:1;overflow-wrap:anywhere}.pdf-row small{display:block;color:#52675a}.pdf-row a{padding:8px}
+
+.attach-pdf,.chat-pdf,.pdf-draft{display:inline-flex;align-items:center;gap:6px}
+.attach-pdf{position:relative;padding:7px;color:#285b49;border-radius:6px;overflow:hidden}
+.attach-pdf:hover,.attach-pdf:focus-within{background:#e7efe9}
+.attach-pdf input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.chat-pdf{display:flex;width:fit-content;max-width:100%;overflow-wrap:anywhere;font-size:14px;text-decoration:underline}
+.pdf-draft{padding:5px 9px;background:#ecf2eb;border-radius:6px}

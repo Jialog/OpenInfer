@@ -99,8 +99,7 @@ test('migrations create the control plane and pipeline workspace tables', async 
     'requests','session_devices','sessions','users',
   ]);
 });
-// An uploaded file belongs to a user of its group, is a prompt-sized text file, and a request may point only at a file of
-// its own group.
+// Uploaded text prompts and PDF documents have distinct size limits and belong to a user in the workspace.
 test('a file names its uploader in its group, and a request takes its prompt only from a file of its own group', () => transaction(async () => {
   const file=(extra={})=>({id:uuid(),group_id:ids.group,user_id:ids.user,name:'task.md',content_type:'text/markdown',size_bytes:12,sha256:hash(),object_key:`files/${uuid()}`,...extra});
   const own=file(),foreign=file({group_id:ids.otherGroup,user_id:ids.otherUser});
@@ -109,7 +108,10 @@ test('a file names its uploader in its group, and a request takes its prompt onl
   await rejected(() => insert('files',file({object_key:own.object_key})), '23505');
   await rejected(() => insert('files',file({size_bytes:0})), '23514');
   await rejected(() => insert('files',file({size_bytes:65537})), '23514');
-  await rejected(() => insert('files',file({content_type:'application/pdf'})), '23514');
+  const pdf=file({name:'paper.pdf',content_type:'application/pdf',size_bytes:10*1024*1024});
+  await insert('files',pdf);
+  await rejected(() => insert('files',file({content_type:'application/pdf',size_bytes:pdf.size_bytes+1})), '23514');
+  await rejected(() => insert('files',file({content_type:'application/zip'})), '23514');
   await rejected(() => insert('files',file({name:''})), '23514');
   await rejected(() => insert('requests',request(uuid(),{prompt_file_id:foreign.id})), '23503');
   await rejected(() => insert('requests',request(uuid(),{prompt_file_id:uuid()})), '23503');

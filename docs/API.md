@@ -468,3 +468,7 @@ Set `OPENINFER_MODEL_CONFIG` to the path of a server-side JSON array and restart
 ```
 
 Provide the bearer token through the named server environment variable. Omit the field for an unauthenticated loopback service. Use HTTPS for remote providers. The provider must implement Chat Completions, non-streaming one-token probes with usage, and SSE streaming. Starting a Session sends a one-token probe. API Sessions work without attached devices. To bind a local compatible engine to a device pair, set `stages` to the ordered service and worker device UUIDs. Changing the model requires starting a new Session.
+
+### Workspace PDF library
+
+Signed-in workspace members can upload a PDF with `POST /api/v1/documents?name=example.pdf` using the raw file as the body and the normal CSRF header. The maximum upload size is 10 MiB. A successful response returns HTTP 201 and file metadata. `GET /api/v1/documents` lists the workspace’s PDFs and object keys. `GET /api/v1/files/:id/content` downloads the original bytes as an attachment. PDF uploads are stored documents and are available independently of inference sessions.
