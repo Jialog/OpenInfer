@@ -9,7 +9,7 @@
 
 ## Motivation
 
-Researchers and small teams may own several machines capable of running language models, but those machines differ in memory, inference engine, and availability. Coordinating them by hand requires tracking hardware, model versions, connections, and failures. OpenInfer provides a web interface for registering devices, preparing a session, sending prompts, and following progress. The project explores how a web control plane can simplify this workflow.
+Researchers and small teams may own several machines capable of running language models, but those machines differ in memory, inference engine, and availability. Coordinating them by hand requires tracking hardware, model versions, connections, and failures. We built OpenInfer to provide a web interface for registering devices, preparing a session, sending prompts, and following progress. We wanted to explore how a web control plane could simplify this workflow.
 
 ## Objectives
 
@@ -18,11 +18,11 @@ Researchers and small teams may own several machines capable of running language
 3. Stream responses and keep conversations available after they are reopened.
 4. Integrate frontend, server, relational data, and file storage in a reproducible application.
 
-The supported local run mode is **`npm run demo:workspace`**. It starts a loopback OpenAI-compatible mock API, so its responses are simulated: no model or GPU runs locally. The server, authentication, database, file endpoints, and chat workflow are application code. The repository also contains an earlier device-simulator pipeline, but it is not the startup path for this report.
+We support **`npm run demo:workspace`** as the local run mode. It starts a loopback OpenAI-compatible mock API, so its responses are simulated: no model or GPU runs locally. Our server, authentication, database, file endpoints, and chat workflow are application code. We also keep an earlier device-simulator pipeline in the repository, but it is not the startup path for this report.
 
 ## Technical Stack and Architecture
 
-OpenInfer uses the course's separate frontend and backend approach (Option B):
+We use the course's separate frontend and backend approach (Option B):
 
 | Component | Implementation | Responsibility |
 | --- | --- | --- |
@@ -32,9 +32,9 @@ OpenInfer uses the course's separate frontend and backend approach (Option B):
 | File storage | Configurable S3-compatible bucket (`server/src/storage.ts`) | Uploaded prompts and generated results; database rows hold object references |
 | Local model substitute | TypeScript mock API (`simulator/src/mock-api.ts`) | Simulated streamed replies for the workspace demo |
 
-The frontend calls the Express API. In the workspace workflow, the server authenticates the user, records sessions and conversation turns in PostgreSQL, calls the selected backend, and streams reply events to the browser. The local demo points this flow at its loopback mock API. The repository also has WebSocket paths for the earlier device-control workflow. API details are in [`docs/API.md`](docs/API.md).
+Our frontend calls the Express API. In the workspace workflow, our server authenticates the user, records sessions and conversation turns in PostgreSQL, calls the selected backend, and streams reply events to the browser. For the local demo, we point this flow at our loopback mock API. We also have WebSocket paths for the earlier device-control workflow. We document the API in [`docs/API.md`](docs/API.md).
 
-The database holds structured state and ownership relationships; the object store holds uploaded prompt files and result JSON. This keeps file contents out of relational rows. If S3 settings are omitted, the demo uses process memory for objects, so downloads cease to work after a server restart even though their database records remain. A real bucket is needed to demonstrate persistent cloud storage.
+We keep structured state and ownership relationships in PostgreSQL, and uploaded prompt files and result JSON in object storage. This keeps file contents out of relational rows. If S3 settings are omitted, our local demo uses process memory for objects, so downloads cease to work after a server restart even though their database records remain. We use a real bucket for persistent cloud storage in the deployed application.
 
 ## Features
 
@@ -46,7 +46,7 @@ The database holds structured state and ownership relationships; the object stor
 | PDF files | Attach a PDF of up to 10 MiB to a chat message; the backend records its association with the conversation and exposes a download endpoint. |
 | Device management code | Enrolment, reported hardware, connection tests, and helper behavior exist in the earlier simulator workflow; they are not required for `demo:workspace`. |
 
-The advanced course features are authentication and authorization and real-time streaming. File upload/download is part of the core storage requirement; it is not counted here as an advanced feature. The implementation does not invite other users into a group. The local model reply is fixed mock output, so it cannot support claims about model quality or inference speed.
+Our advanced course features are authentication and authorization and real-time streaming. We treat file upload/download as part of the core storage requirement, not as an advanced feature. We have not implemented invitations into a shared group. Our local model reply is fixed mock output, so we cannot use it to claim anything about model quality or inference speed.
 
 ## User Guide
 
@@ -91,7 +91,7 @@ For a separately managed server, configure the HTTPS origin and certificate, Pos
 
 Live application: [https://openinfer.ddxxlao.xyz/app](https://openinfer.ddxxlao.xyz/app).
 
-The deployed application uses an S3 bucket for file storage. The local demo uses process memory for files unless S3 settings are supplied as described in the [Development Guide](#cloud-storage).
+We use an S3 bucket for file storage in the deployed application. Our local demo uses process memory for files unless S3 settings are supplied as described in the [Development Guide](#cloud-storage).
 
 <!-- Add the hosting platform, database service, and any deployment-specific setup needed to reproduce the live environment. -->
 
@@ -109,7 +109,7 @@ The deployed application uses an S3 bucket for file storage. The local demo uses
 
 ## Lessons Learned and Concluding Remarks
 
-The team found that regular collaboration and integration helped turn separately developed frontend and backend work into a usable application. AI assistance made parts of the development workflow easier, particularly exploration and repetitive implementation, while the team remained responsible for reviewing the result. The team chose a separate React frontend with Express rather than Next.js. The team expected Express to have lower deployment cost for this project's server needs; this is a design judgment, not a measured cost comparison. The local mock makes the complete chat workflow reproducible without a model or GPU. Group sharing and physical-hardware evaluation remain future work.
+We found that regular collaboration and integration helped us turn separately developed frontend and backend work into a usable application. AI assistance made parts of our development workflow easier, particularly exploration and repetitive implementation, while we remained responsible for reviewing the result. We chose a separate React frontend with Express instead of Next.js because we expected Express to have lower deployment cost for our server needs; we did not measure the cost difference. Our local mock makes the complete chat workflow reproducible without a model or GPU. We would like to add group sharing and evaluate the system on physical hardware in future work.
 
 ## Video Demo
 
