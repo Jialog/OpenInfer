@@ -97,9 +97,6 @@ The deployed application uses an S3 bucket for file storage. The local demo uses
 
 ## AI Assistance & Verification
 
-The [project proposal](openinfer-proposal.md) records that the team used Claude Code and ChatGPT to discuss architecture and scope. In particular, the team evaluated advice to separate the essential workflow from optional group permissions and more complex orchestration. The repository includes tests for server, simulator, and frontend behavior; the local workspace demo exercises account creation, session start, chat streaming, conversation history, and PDF handling. These checks establish behavior of the application with a simulated model, not real-model throughput.
-
-<!-- Add one representative AI mistake or limitation, the team's correction and verification, and a link to ai-session.md. Do not invent an interaction. -->
 
 ## Individual Contributions
 
