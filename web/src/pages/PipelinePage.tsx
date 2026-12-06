@@ -163,7 +163,7 @@ export function PipelinePage({csrf,client,onLogout,email}:{csrf:string;client:Ap
         {state?.session&&<section className="oi-panel"><p className={`session-status ${ready?'':'session-status-unavailable'}`}><span className="session-status-dot" aria-hidden="true"/>{ready?'Alive':'Unavailable'}</p><h2>{model}</h2>
           <div className="session-actions"><button className="oi-button session-action" onClick={()=>go('/app')}>New chat in session</button><button className="session-action session-end-button" disabled={working} onClick={()=>void deviceAction('end')}>End session</button></div></section>}
         {state&&!state.session&&<section className="oi-panel"><p className="session-status session-status-idle"><span className="session-status-dot" aria-hidden="true"/>No session running</p><h2>Start a session by choosing a model:</h2>
-          <div className="session-model-picker"><select id="session-model" value={chosenModel} onChange={event=>setChosenModel(event.target.value)}>
+          <div className="session-model-picker"><select aria-label="Model" id="session-model" value={chosenModel} onChange={event=>setChosenModel(event.target.value)}>
             <option value="">Choose a model</option>{state.models?.map(m=><option key={m}>{m}</option>)}</select></div>
           {selectedApi||state.phase==='select_model'?<>
             <p>{selectedApi?'OpenAI-compatible API':stageNames}</p>

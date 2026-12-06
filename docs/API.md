@@ -10,6 +10,8 @@ The server (`server/`) has three interfaces on one HTTPS address, `https://local
 
 Sections: [Conventions](#conventions) · [Authentication](#authentication) · [Devices and enrolment](#devices-and-enrolment) · [Connection tests](#connection-tests) · [Catalog](#catalog) · [Sessions](#sessions) · [Requests and their output](#requests-and-their-output) · [Files](#files) · [API keys](#api-keys) · [The OpenAI-compatible API](#the-openai-compatible-api) · [The real-time channel](#the-real-time-channel) · [Error codes](#error-codes) · [A complete example](#a-complete-example-from-an-uploaded-prompt-file-to-the-downloaded-result)
 
+[Pipeline workspace](#pipeline-workspace) · [Workspace PDF library](#workspace-pdf-library) · [Upstream model configuration](#openai-compatible-inference-backends)
+
 ## Conventions
 
 - **HTTPS only.** The demo's certificate is self-signed (`data/tls.crt`); give it to your client (`curl --cacert data/tls.crt`) instead of turning certificate checks off.
@@ -309,7 +311,7 @@ The answer, not streamed:
 
 ## The real-time channel
 
-The website does not poll. It opens one WebSocket and receives every change of its group's records as it is committed.
+The original device console receives its updates through this channel. The pipeline workspace polls its overview every eight seconds and streams chat replies over HTTP. It opens one WebSocket and receives every change of its group's records as it is committed.
 
 **`wss://localhost:8443/api/v1/ws/browser`**, subprotocol `openinfer.browser.v1`, with the session cookie and an `Origin` equal to the server's address. The server sends; a client that sends anything is disconnected.
 
@@ -472,3 +474,25 @@ Provide the bearer token through the named server environment variable. Omit the
 ### Workspace PDF library
 
 Signed-in workspace members can upload a PDF with `POST /api/v1/documents?name=example.pdf` using the raw file as the body and the normal CSRF header. The maximum upload size is 10 MiB. A successful response returns HTTP 201 and file metadata. `GET /api/v1/documents` lists the workspace’s PDFs and object keys. `GET /api/v1/files/:id/content` downloads the original bytes as an attachment. PDF uploads are stored documents and are available independently of inference sessions.
+
+## Pipeline workspace
+
+The workspace routes are enabled when a pipeline endpoint, provider configuration or local mock is configured. They use the signed-in session cookie. Writes also require the same-origin and CSRF headers described under Authentication.
+
+| Method and path | Request | Successful response |
+| --- | --- | --- |
+| `GET /api/v1/pipeline` | No body | HTTP 200 with availability (`phase`, `devices`, `link`), model names (`models`, `apiModels`), the current `session`, prior `sessions` and turn `history` for the caller's group. |
+| `POST /api/v1/pipeline/actions` | JSON containing `action` plus the corresponding fields below | HTTP 204. Fetch the overview again to read the committed state. |
+| `POST /api/v1/pipeline` | JSON with `session_id`, `prompt` (up to 4,000 characters), optional `conversation_id` and optional `pdf_id` | HTTP 200 with an `application/x-ndjson` stream. Omit the conversation ID to start a thread. An empty prompt requires a PDF ID. |
+
+Use `connect` or `disconnect` with a device UUID in `device`. Use `bind` with `first` (serving device) and `second` (worker), then `test` to record a successful probe. Use `start` with the selected `model` name. Use `end` with the active `session_id`. To switch models, end the active session and start one with the new model. Conflicting session changes or an active reply can return HTTP 409. Use the error code and fetch the current overview before retrying.
+
+For a text turn, the first stream record identifies the thread and turn, subsequent records carry text, and the final record identifies the completed turn. An attachment-only submission records the turn and omits the text records. Example records from a successful text exchange, with abbreviated identifiers:
+
+```jsonl
+{"conversation_id":"…","turn_id":"…"}
+{"text":"Hello"}
+{"id":"…"}
+```
+
+An error after streaming has started can arrive as a final JSON error record on the same HTTP response. Reopen the conversation or fetch the overview to see the recorded status.

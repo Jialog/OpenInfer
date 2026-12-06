@@ -57,14 +57,16 @@ it('distinguishes a committed test from a failed snapshot refresh',async()=>{
   await screen.findByText('vgpu12');
 });
 
-it('requires explicit model selection and start before showing the chat composer',async()=>{
+it('requires explicit model selection and start before enabling chat',async()=>{
   history.replaceState(null,'','/app');
   const client=new ApiClient({csrfToken:()=>null,onUnauthorized:()=>{}});
   vi.spyOn(client,'get').mockResolvedValue({...snapshot,phase:'select_model',models:['Qwen2.5-1.5B-Instruct'],sessions:[]});
   const post=vi.spyOn(client,'post').mockResolvedValue(undefined);
   render(<PipelinePage csrf="test" client={client} email="demo@example.org" onLogout={async()=>{}}/>);
+  expect(screen.getByRole('textbox',{name:'Message'})).toBeDisabled();
+  fireEvent.click(await screen.findByRole('button',{name:'Go to sessions'}));
   const start=await screen.findByRole('button',{name:'Start session'});
-  expect(start).toBeDisabled();expect(screen.queryByRole('textbox',{name:'Message'})).toBeNull();
+  expect(start).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Model'),{target:{value:'Qwen2.5-1.5B-Instruct'}});
   fireEvent.click(start);

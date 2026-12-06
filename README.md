@@ -56,7 +56,7 @@ Our advanced course features are authentication and authorization and real-time 
 4. Optionally attach a PDF of up to 10 MiB with the paperclip control. The file is linked to the chat turn and can be downloaded from the conversation. The **Files** view lists uploaded files.
 5. Return to **Sessions** to see the active session or end it. A new session can be started afterward.
 
-<!-- Add screenshots of the main user flows if available. Keep image files in the repository so graders can see them on GitHub. -->
+![An earlier deployed workspace showing the active Inkling session and its two GPU devices.](docs/images/workspace-models.png)
 
 ## Development Guide
 
@@ -93,23 +93,23 @@ Live application: [https://openinfer.ddxxlao.xyz/app](https://openinfer.ddxxlao.
 
 We use an S3 bucket for file storage in the deployed application. Our local demo uses process memory for files unless S3 settings are supplied as described in the [Development Guide](#cloud-storage).
 
-<!-- Add the hosting platform, database service, and any deployment-specific setup needed to reproduce the live environment. -->
+The hosted demo runs Express and PostgreSQL on a Linux VM, behind Cloudflare and Caddy. The PDF bucket uses Cloudflare R2. GPU-backed sessions depend on two running llama.cpp hosts. The course demo GPU services were stopped after the presentation to free the machines for experiments. Use the local workspace instructions above for grading.
 
 ## AI Assistance & Verification
+
+We used AI to explore how to deploy the two GPU hosts and to diagnose an interrupted inference stream. An early deployment suggestion could return a model response without using the second GPU. We checked the engine log for local and remote allocations and matched a generated answer to its PostgreSQL request. For the stream failure we used service logs and regression tests covering disconnects during and after generation. The original prompts, response summaries and verification steps are in [our AI interaction record](ai-session.md).
 
 
 ## Individual Contributions
 
-<!-- Haoyang should describe his completed work here. The proposal lists intended ownership, not final contributions. -->
-
 | Team member | Specific completed contributions |
 | --- | --- |
-| Haoyang Feng |  |
+| Haoyang Feng | Built the control plane and device simulator, integrated multi-model sessions and GPU pairing, and implemented PDF storage and chat attachments. See commits `0489683`, `e60bde1` and `cc98010`. |
 | Jialu Song | Created the local mock API; fixed frontend behavior; tested features; wrote documentation; and modified the interface styling. |
 
 ## Lessons Learned and Concluding Remarks
 
-We found that regular collaboration and integration helped us turn separately developed frontend and backend work into a usable application. AI assistance made parts of our development workflow easier, particularly exploration and repetitive implementation, while we remained responsible for reviewing the result. We chose a separate React frontend with Express instead of Next.js because we expected Express to have lower deployment cost for our server needs; we did not measure the cost difference. Our local mock makes the complete chat workflow reproducible without a model or GPU. We would like to add group sharing and evaluate the system on physical hardware in future work.
+We found that regular collaboration and integration helped us turn separately developed frontend and backend work into a usable application. AI assistance made parts of our development workflow easier, particularly exploration and repetitive implementation, while we remained responsible for reviewing the result. We chose a separate React frontend with Express instead of Next.js because we expected Express to have lower deployment cost for our server needs; we did not measure the cost difference. Our local mock makes the complete chat workflow reproducible without a model or GPU. We would like to add group sharing and benchmark physical GPU performance in future work.
 
 ## Video Demo
 
