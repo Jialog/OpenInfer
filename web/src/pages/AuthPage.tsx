@@ -24,11 +24,18 @@ export function AuthPage({submitting, initialEmail, error, registrationClosed, o
   const [submittedMode, setSubmittedMode] = useState(mode);
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordsMismatch, setPasswordsMismatch] = useState(false);
   const registering = mode === 'register';
 
   function submit(event: FormEvent) {
     event.preventDefault();
     setSubmittedMode(mode);
+    if (registering && password !== confirmPassword) {
+      setPasswordsMismatch(true);
+      return;
+    }
+    setPasswordsMismatch(false);
     onSubmit(mode, email, password);
   }
 
@@ -62,9 +69,19 @@ export function AuthPage({submitting, initialEmail, error, registrationClosed, o
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" required value={password}
                      autoComplete={registering ? 'new-password' : 'current-password'}
-                     onChange={(e) => setPassword(e.target.value)} />
+                     onChange={(e) => {setPassword(e.target.value); setPasswordsMismatch(false);}} />
               {registering && <p className="text-[13px] text-muted-foreground">Use 12 to 128 characters.</p>}
             </div>
+            {registering && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="confirm-password">Confirm password</Label>
+                <Input id="confirm-password" type="password" autoComplete="new-password" required
+                       value={confirmPassword} aria-invalid={passwordsMismatch}
+                       aria-describedby={passwordsMismatch ? 'confirm-password-error' : undefined}
+                       onChange={(e) => {setConfirmPassword(e.target.value); setPasswordsMismatch(false);}} />
+                {passwordsMismatch && <p id="confirm-password-error" role="alert" className="text-[13px] text-destructive">Passwords do not match.</p>}
+              </div>
+            )}
             {error && submittedMode === mode && (
               <Alert variant="destructive">
                 <AlertDescription>{error.code === 'registration_closed' ? REGISTRATION_CLOSED : error.message}</AlertDescription>
@@ -75,7 +92,7 @@ export function AuthPage({submitting, initialEmail, error, registrationClosed, o
         )}
         <div className="flex flex-wrap items-center justify-center gap-1 border-t pt-4 text-sm text-muted-foreground">
           <span>{registering ? 'Already registered?' : 'New here?'}</span>
-          <Button type="button" variant="link" className="h-auto" onClick={() => setMode(registering ? 'login' : 'register')}>
+          <Button type="button" variant="link" className="h-auto" onClick={() => {setMode(registering ? 'login' : 'register'); setConfirmPassword(''); setPasswordsMismatch(false);}}>
             {registering ? 'I already have an account' : 'Create an account'}
           </Button>
         </div>
